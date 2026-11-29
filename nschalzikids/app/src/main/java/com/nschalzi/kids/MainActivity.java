@@ -296,22 +296,19 @@ public class MainActivity extends Activity {
 
     /** Daftar video terbaru channel dari RSS resmi YouTube (tanpa Shorts). */
     private String feed(String id, boolean force) {
-        String key = "feed_" + id;
+        String key = "feed2_" + id;
         String cached = prefs.getString(key, null);
         try {
             if (cached != null && !force) {
                 JSONObject c = new JSONObject(cached);
                 if (System.currentTimeMillis() - c.optLong("t") < 3 * 3600_000L) return cached;
             }
-            String xml = httpGet("https://www.youtube.com/feeds/videos.xml?channel_id=" + id, 12000);
-            JSONArray list = new JSONArray();
-            for (String entry : xml.split("<entry>")) {
-                String vid = find(entry, "<yt:videoId>([^<]+)</yt:videoId>");
-                if (vid.isEmpty()) continue;
-                String link = find(entry, "<link rel=\"alternate\" href=\"([^\"]+)\"");
-                if (link.contains("/shorts/")) continue;
-                String title = unescape(find(entry, "<title>([^<]*)</title>"));
-                list.put(new JSONObject().put("v", vid).put("t", title));
+            // 1) Video panjang saja (playlist otomatis UULF...), 2) cadangan: semua unggahan termasuk Shorts.
+            JSONArray list = parseFeed(tryGet("https://www.youtube.com/feeds/videos.xml?playlist_id=UULF" + id.substring(2)), true);
+            if (list.length() == 0) {
+                String xml = httpGet("https://www.youtube.com/feeds/videos.xml?channel_id=" + id, 12000);
+                list = parseFeed(xml, true);
+                if (list.length() == 0) list = parseFeed(xml, false);
             }
             String out = new JSONObject().put("t", System.currentTimeMillis()).put("v", list).toString();
             prefs.edit().putString(key, out).apply();
@@ -320,6 +317,24 @@ public class MainActivity extends Activity {
             if (cached != null) return cached; // offline: pakai daftar tersimpan
             return "{\"err\":1,\"v\":[]}";
         }
+    }
+
+    private static String tryGet(String url) {
+        try { return httpGet(url, 12000); } catch (Exception e) { return ""; }
+    }
+
+    private static JSONArray parseFeed(String xml, boolean skipShorts) {
+        JSONArray list = new JSONArray();
+        for (String entry : xml.split("<entry>")) {
+            String vid = find(entry, "<yt:videoId>([^<]+)</yt:videoId>");
+            if (vid.isEmpty()) continue;
+            String link = find(entry, "<link rel=\"alternate\" href=\"([^\"]+)\"");
+            if (skipShorts && link.contains("/shorts/")) continue;
+            try {
+                list.put(new JSONObject().put("v", vid).put("t", unescape(find(entry, "<title>([^<]*)</title>"))));
+            } catch (Exception ignored) { }
+        }
+        return list;
     }
 
     private boolean online() {
@@ -487,6 +502,19 @@ public class MainActivity extends Activity {
         public void downloadUrl(String url, String name, int cb) {
             if (!parentMode) return;
             pool.execute(() -> callback(cb, download(url, name)));
+        }
+
+        /** Unduh video dari daftar pilihan (catalog.json, video berlisensi bebas). */
+        @JavascriptInterface
+        public void downloadCatalog(int index, int cb) {
+            pool.execute(() -> {
+                try {
+                    JSONObject it = new JSONArray(readAsset("catalog.json")).getJSONObject(index);
+                    callback(cb, download(it.getString("url"), it.getString("file")));
+                } catch (Exception e) {
+                    callback(cb, "{\"ok\":0,\"msg\":\"Video tidak ditemukan\"}");
+                }
+            });
         }
 
         @JavascriptInterface

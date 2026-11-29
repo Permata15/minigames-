@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Video Gratis</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 4vw}
+  .bar h1{margin:0 8px;font-size:26px;color:var(--pink);flex:1;min-width:200px}
+  .info{margin:0 4vw 10px;font-size:15px;opacity:.8}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:6px 4vw 40px}
+  .it{border:0;text-align:left;border-radius:20px;background:#fff;padding:16px;box-shadow:0 4px 0 rgba(0,0,0,.1);display:flex;gap:14px;align-items:center}
+  .it .e{font-size:44px;flex:none}
+  .it b{display:block;font-size:17px}
+  .it small{display:block;opacity:.7;font-size:13px;margin-top:3px}
+  .it .st{display:block;margin-top:6px;font-weight:bold;color:var(--green);font-size:14px}
+  .it.done .st{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn" data-f id="back">⬅ Kembali</button>
+  <h1>⬇️ Pilihan Video Gratis</h1>
+</div>
+<p class="info" id="info">Video berlisensi bebas / domain publik. Pilih lalu tekan OK untuk mengunduh, setelah itu bisa ditonton tanpa internet di <b>📥 Video Offline</b>.</p>
+<div class="list" id="list"></div>
+
+<script src="common.js"></script>
+<script>
+  $("back").onclick = function () { history.back(); };
+  var CAT = [];
+  function have() {
+    var s = {}; JSON.parse(api.offlineList()).forEach(function (v) { s[v.f] = 1; }); return s;
+  }
+  function render() {
+    var h = have();
+    $("list").innerHTML = CAT.map(function (c, i) {
+      var got = h[c.file];
+      return "<button class='it" + (got ? " done" : "") + "' data-f id='c" + i + "' data-i='" + i + "'><span class='e'>" + esc(c.e) + "</span><span><b>" +
+        esc(c.t) + "</b><small>" + esc(c.d) + "</small><small>" + esc(c.mb) + " MB · " + esc(c.lic) + " · " + esc(c.src) + "</small><span class='st' id='s" + i + "'>" +
+        (got ? "✅ Sudah diunduh — tekan untuk menonton" : "⬇️ Tekan untuk mengunduh") + "</span></span></button>";
+    }).join("");
+  }
+  var busy = false;
+  $("list").onclick = function (e) {
+    var b = e.target.closest("[data-i]"); if (!b) return;
+    var i = +b.dataset.i, c = CAT[i];
+    if (have()[c.file]) { api.playOffline(c.file); return; }
+    if (busy) { api.toast("Tunggu unduhan sebelumnya selesai"); return; }
+    if (!api.online()) { api.toast("Perlu internet untuk mengunduh"); return; }
+    busy = true;
+    $("s" + i).textContent = "⏳ Mengunduh...";
+    window.__nskProgress = function (t) { var s = $("s" + i); if (s) s.textContent = t; };
+    api.downloadCatalog(i, cb(function (r) {
+      busy = false;
+      render(); focusEl($("c" + i));
+      api.toast(r.ok ? "✅ Tersimpan di Video Offline" : r.msg);
+    }));
+  };
+  fetch("catalog.json").then(function (r) { return r.json(); }).then(function (j) {
+    CAT = j; render(); restoreFocus($("c0"));
+  });
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 """Periksa semua channel bawaan + cari video anak yang legal diunduh (lisensi bebas / domain publik)."""
-import json, re, sys, urllib.parse, urllib.request
+import json, re, sys, urllib.error, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -39,6 +39,22 @@ for cat, name, handle, cid, lang in presets:
         n = xml.count("<entry>")
         shorts = xml.count("/shorts/")
         ch = re.search(r"<title>([^<]*)</title>", xml)
+        try:
+            _, _, lb = get("https://www.youtube.com/feeds/videos.xml?playlist_id=UULF" + cid[2:])
+            long_n = lb.decode("utf-8", "ignore").count("<entry>")
+        except Exception as e:
+            long_n = f"ERR {e}"
+        vids = re.findall(r"<yt:videoId>([^<]+)</yt:videoId>", lb.decode("utf-8", "ignore") if isinstance(long_n, int) else xml)[:3]
+        emb = []
+        for v in vids:
+            try:
+                c, _, _ = get("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + v)
+                emb.append("ok")
+            except urllib.error.HTTPError as he:
+                emb.append(str(he.code))
+            except Exception:
+                emb.append("err")
+        status += f"long={long_n} embed={','.join(emb)} "
         print(f"{'OK  ' if n - shorts > 0 else 'WARN'}  | {cat:12} | {name:40} | {cid} | feed='{ch.group(1) if ch else ''}' "
               f"page='{real}' videos={n} shorts={shorts} {status}")
     except Exception as e:
@@ -46,32 +62,22 @@ for cat, name, handle, cid, lang in presets:
 
 print()
 print("=" * 70)
-print("FREE / PUBLIC-DOMAIN KIDS VIDEOS (kandidat unduhan)")
+print("CATALOG CHECK (catalog.json)")
+print("=" * 70)
+for it in json.load(open("app/src/main/assets/catalog.json", encoding="utf-8")):
+    try:
+        code, h, _ = get(it["url"], head=True, timeout=30)
+        print(f"{'OK  ' if code == 200 and (h.get('Content-Type','').startswith('video') or 'octet' in h.get('Content-Type','')) else 'WARN'} | "
+              f"{it['t']} | {code} | {h.get('Content-Type')} | {int(h.get('Content-Length', 0) or 0) // 1048576}MB")
+    except Exception as e:
+        print(f"FAIL | {it['t']} | {e}")
+
+print()
+print("=" * 70)
+print("MORE CANDIDATES")
 print("=" * 70)
 
-def commons(q, limit=12):
-    api = ("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6"
-           "&gsrlimit=%d&gsrsearch=%s&prop=imageinfo&iiprop=url|size|mime|extmetadata" % (limit, urllib.parse.quote(q)))
-    try:
-        _, _, body = get(api)
-        pages = json.loads(body).get("query", {}).get("pages", {})
-        for p in pages.values():
-            ii = (p.get("imageinfo") or [{}])[0]
-            if not ii.get("mime", "").startswith("video"):
-                continue
-            meta = ii.get("extmetadata", {})
-            lic = meta.get("LicenseShortName", {}).get("value", "?")
-            print(f"COMMONS | q={q!r} | {p['title']} | {ii.get('size', 0) // 1048576}MB | {lic} | {ii.get('url')}")
-    except Exception as e:
-        print("COMMONS ERR", q, e)
-
-for q in ["filetype:video children animation education", "filetype:video kids learning alphabet",
-          "filetype:video counting numbers children", "filetype:video Arabic alphabet", "filetype:video origami tutorial",
-          "filetype:video paper craft how to", "filetype:video animals for kids", "filetype:video solar system animation",
-          "filetype:video Big Buck Bunny", "filetype:video nursery rhyme"]:
-    commons(q)
-
-def archive(q, rows=10):
+def archive(q, rows=12):
     url = ("https://archive.org/advancedsearch.php?q=%s&fl[]=identifier&fl[]=title&fl[]=licenseurl&rows=%d&output=json"
            % (urllib.parse.quote(q), rows))
     try:
@@ -92,27 +98,20 @@ def archive(q, rows=10):
     except Exception as e:
         print("ARCHIVE ERR", q, e)
 
-archive('mediatype:movies AND licenseurl:*creativecommons* AND (subject:"children" OR subject:"kids") AND (subject:"education" OR subject:"educational")')
-archive('mediatype:movies AND licenseurl:*creativecommons* AND subject:"origami"')
-archive('mediatype:movies AND licenseurl:*creativecommons* AND (subject:"arabic alphabet" OR subject:"hijaiyah")')
+archive('mediatype:movies AND licenseurl:*creativecommons* AND creator:"ChildPathshala" AND (title:kindergarten OR title:"grade 1")', 20)
+archive('mediatype:movies AND licenseurl:*creativecommons* AND (subject:"islamic kids" OR subject:"anak muslim" OR subject:"nasyid anak" OR subject:"kisah nabi")')
+archive('mediatype:movies AND licenseurl:*creativecommons* AND (subject:"craft" OR subject:"crafts") AND (subject:"kids" OR subject:"children")')
 
-for u in ["https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4",
-          "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_480p_h264.mov"]:
+for q in ["space place kids", "kids science", "solar system for kids", "earth science kids"]:
     try:
-        code, h, _ = get(u, head=True)
-        print(f"BLENDER | {code} | {h.get('Content-Type')} | {int(h.get('Content-Length', 0)) // 1048576}MB | {u}")
+        _, _, body = get("https://images-api.nasa.gov/search?q=%s&media_type=video" % urllib.parse.quote(q))
+        for it in json.loads(body)["collection"]["items"][:8]:
+            d = it["data"][0]
+            try:
+                _, _, cb = get(it["href"])
+                mp4s = sorted([x for x in json.loads(cb) if x.endswith("~mobile.mp4") or x.endswith("~small.mp4")])
+                print(f"NASA | q={q} | {d.get('title')} | {d.get('description', '')[:90]!r} | {mp4s[0] if mp4s else '-'}")
+            except Exception as e:
+                print("NASA ITEM ERR", e)
     except Exception as e:
-        print("BLENDER ERR", u, e)
-
-try:
-    _, _, body = get("https://images-api.nasa.gov/search?q=%s&media_type=video" % urllib.parse.quote("kids science"))
-    for it in json.loads(body)["collection"]["items"][:12]:
-        d = it["data"][0]
-        try:
-            _, _, cb = get(it["href"])
-            mp4s = sorted([x for x in json.loads(cb) if x.endswith("~mobile.mp4") or x.endswith("~small.mp4")])
-            print(f"NASA | {d.get('title')} | {mp4s[0] if mp4s else '-'}")
-        except Exception as e:
-            print("NASA ITEM ERR", e)
-except Exception as e:
-    print("NASA ERR", e)
+        print("NASA ERR", e)

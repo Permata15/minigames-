@@ -110,11 +110,10 @@
         esc(v.f.replace(/\.[^.]+$/, "")) + "<small>" + mb(v.s) + "</small></a>";
       if (parent) html += "<button class='del' data-f id='od-" + i + "' data-od='" + esc(v.f) + "'>✕</button>";
     });
+    html += "<a class='card' data-f id='cat' href='catalog.html'><div class='pic' style='background:#FFF1C2'>⬇️</div>Pilihan Video Gratis<small>unduh sekali, tonton offline</small></a>";
     if (parent) {
       html += "<button class='card' data-f id='imp' style='border:0'><div class='pic' style='background:#D7F5E5'>📂</div>Ambil dari HP / Flashdisk</button>" +
         "<button class='card' data-f id='dl' style='border:0'><div class='pic' style='background:#D7F5E5'>🌐</div>Unduh dari link video</button>";
-    } else if (!off.length) {
-      html += "<div class='card' style='width:auto;max-width:420px;text-align:left;font-weight:normal'>Belum ada video offline.<br>Minta orang tua menambahkan lewat 🔒 Orang Tua.</div>";
     }
     html += "</div>";
     if (parent) html += "<p id='offmsg' style='margin:0 4vw;font-size:15px'>" + (api.freeSpace ? "Sisa memori: " + mb(+api.freeSpace()) : "") + "</p>";
