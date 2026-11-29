@@ -4,6 +4,8 @@ Aplikasi Android ringan (Kotlin + Jetpack Compose + Media3 ExoPlayer) untuk meno
 
 ## Fitur
 - **Katalog gratis & legal** dari Internet Archive, default hanya film **tahun 1997 ke atas** (bisa diubah di Pengaturan): Terbaru, Film Populer, Drama & Indie, Film Pendek, Animasi, Sci‑Fi & Horor, Serial & Web Series.
+- **TV Live (berbagai sumber)**: ribuan saluran gratis dari indeks terbuka [iptv-org](https://github.com/iptv-org/iptv) (Pluto TV, Plex, Samsung TV Plus, TV publik) — Film, Serial, Indonesia, Animasi, Anak, Dokumenter, Hiburan, Klasik, Bahasa Jerman & Inggris. Tombol ⏭/⏮ untuk pindah saluran.
+- **Blender Open Movie**: film animasi berlisensi terbuka (Sintel, Elephants Dream, dll).
 - **Pencarian** judul dengan scroll tanpa batas.
 - **Serial**: daftar episode, putar berurutan (tombol next/prev otomatis).
 - **Subtitle Indonesia, Inggris, Jerman**

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -59,9 +60,10 @@ class MainActivity : ComponentActivity() {
                 if (open == null && category == null) NavigationBar(containerColor = Surface) {
                     listOf(
                         Triple("Beranda", Icons.Default.Home, 0),
+                        Triple("TV Live", Icons.Default.PlayArrow, 4),
                         Triple("Cari", Icons.Default.Search, 1),
-                        Triple("Sumber Saya", Icons.AutoMirrored.Filled.List, 2),
-                        Triple("Pengaturan", Icons.Default.Settings, 3),
+                        Triple("Sumber", Icons.AutoMirrored.Filled.List, 2),
+                        Triple("Atur", Icons.Default.Settings, 3),
                     ).forEach { (label, icon, i) ->
                         NavigationBarItem(
                             selected = tab == i, onClick = { tab = i },
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     0 -> HomeScreen(vm, history, onOpen = { open = it }, onSeeAll = { category = it })
                     1 -> SearchScreen(vm) { open = it }
                     2 -> SourcesScreen(prefs) { items, i -> play(items, i) }
+                    4 -> LiveScreen { items, i -> play(items, i) }
                     else -> SettingsScreen(prefs) { year ->
                         prefs.minYear = year
                         com.permata.sinemabebas.data.ArchiveRepository.minYear = year

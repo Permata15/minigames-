@@ -19,13 +19,14 @@ object ArchiveRepository {
         Category("film", "Film Populer", "collection:(feature_films)"),
         Category("indie", "Drama & Indie", "collection:(moviesandfilms) AND $CC"),
         Category("pendek", "Film Pendek", "collection:(short_films)"),
+        Category("blender", "Blender Open Movie", "creator:(\"Blender Foundation\")"),
         Category("animasi", "Animasi", "collection:(animationandcartoons) AND $CC"),
         Category("scifi", "Sci-Fi & Horor", "collection:(SciFi_Horror)"),
         Category("serial", "Serial & Web Series", "collection:(classic_tv) AND $CC"),
     )
 
     private const val SEARCH_SCOPE =
-        "(collection:(feature_films OR short_films OR SciFi_Horror) OR " +
+        "(collection:(feature_films OR short_films OR SciFi_Horror) OR creator:(\"Blender Foundation\") OR " +
             "(collection:(moviesandfilms OR animationandcartoons OR classic_tv) AND $CC))"
 
     /** Only titles released in or after this year are shown (set from Settings; default 1997). */
@@ -69,11 +70,13 @@ object ArchiveRepository {
             names += files.getJSONObject(i).optString("name")
         }
 
-        // Prefer the plain .mp4 derivative; drop ".ia.mp4" duplicates when a plain one exists.
+        // Keep one copy per video: drop ".ia.mp4" and low-quality "_512kb.mp4" duplicates
+        // when the full-quality file exists.
         val mp4 = names.filter { it.endsWith(".mp4", ignoreCase = true) }
-        val videos = mp4.filter { n ->
-            !n.endsWith(".ia.mp4", true) || mp4.none { it.equals(n.removeSuffix(".ia.mp4") + ".mp4", true) }
-        }.sortedWith(naturalOrder())
+        fun hasOriginal(n: String, suffix: String) =
+            n.endsWith(suffix, true) && mp4.any { it.equals(n.dropLast(suffix.length) + ".mp4", true) }
+        val videos = mp4.filter { n -> !hasOriginal(n, ".ia.mp4") && !hasOriginal(n, "_512kb.mp4") }
+            .sortedWith(naturalOrder())
 
         val subFiles = names.filter {
             it.endsWith(".srt", true) || it.endsWith(".vtt", true) || it.endsWith(".ass", true)

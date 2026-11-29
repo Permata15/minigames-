@@ -200,7 +200,8 @@ class PlayerActivity : ComponentActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                Toast.makeText(this@PlayerActivity, "Gagal memutar: ${error.errorCodeName}", Toast.LENGTH_LONG).show()
+                val hint = if (exo.mediaItemCount > 1) " — tekan ⏭ untuk sumber/saluran berikutnya" else ""
+                Toast.makeText(this@PlayerActivity, "Tidak bisa diputar (${error.errorCodeName})$hint", Toast.LENGTH_LONG).show()
             }
         })
 
@@ -217,6 +218,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun saveProgress() {
         val p = player ?: return
+        if (p.isCurrentMediaItemLive) { index = p.currentMediaItemIndex; position = C.TIME_UNSET; return }
         index = p.currentMediaItemIndex
         position = p.currentPosition
         prefs.savePosition(items[index].url, p.currentPosition, p.duration)
