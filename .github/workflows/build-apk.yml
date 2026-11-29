@@ -100,7 +100,9 @@ jobs:
             screen.png
             screen-remote.png
 
+  # Hanya dijalankan manual: YouTube memblokir IP server GitHub (dianggap bot), jadi hasilnya tidak mewakili perangkat di rumah.
   playback-test:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     strategy:
