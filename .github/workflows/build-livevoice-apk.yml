@@ -30,6 +30,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies
         run: npm ci
 
@@ -41,7 +43,8 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # coba ulang bila server library (Maven) sedang membatasi permintaan
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; [ $i = 3 ] && exit 1; echo "retry $i"; sleep $((i*45)); done
           cp app/build/outputs/apk/debug/app-debug.apk ../Herrlhyvoice-v3.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
