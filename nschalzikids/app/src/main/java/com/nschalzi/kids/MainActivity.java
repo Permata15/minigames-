@@ -125,6 +125,9 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private String embedShield = "";
+    private String watchJs = "";
+    /** Video yang boleh dibuka di halaman YouTube (mode cadangan), diisi oleh pemutar. */
+    private final java.util.Set<String> allowedWatch = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private volatile boolean parentMode = false;
     private boolean isTv = false;
 
@@ -134,6 +137,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         embedShield = readAsset("embed-shield.js");
+        watchJs = readAsset("watch.js");
         UiModeManager ui = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
         isTv = ui != null && ui.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
 
@@ -679,6 +683,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void allowWatch(String vid) {
+            if (vid != null && vid.matches("[\\w-]{11}")) allowedWatch.add(vid);
+        }
+
+        @JavascriptInterface
         public void removeChannel(int index) {
             if (!parentMode) return;
             JSONArray a = MainActivity.this.channels();
@@ -892,10 +901,47 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             if (!req.isForMainFrame()) return false;
-            if (req.getUrl().toString().startsWith(APP)) return false;
+            String u = req.getUrl().toString();
+            if (u.startsWith(APP)) return false;
+            if (isAllowedWatch(req.getUrl())) return false;
             Toast.makeText(MainActivity.this, "Link ini diblokir 🔒", Toast.LENGTH_SHORT).show();
             return true;
         }
+
+        @Override
+        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            if (url == null) return;
+            if (url.startsWith("https://m.youtube.com/")) {
+                setFullscreenBars(true);
+                if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                view.evaluateJavascript(watchJs, null);
+            } else if (url.startsWith(APP) && !url.contains("player.html")) {
+                setFullscreenBars(false);
+                if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            }
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            if (url != null && url.startsWith("https://m.youtube.com/")) view.evaluateJavascript(watchJs, null);
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            if (url == null || !url.startsWith("https://m.youtube.com/")) return;
+            // YouTube bisa pindah video sendiri (autoplay): hanya video yang diizinkan yang boleh tampil.
+            if (!isAllowedWatch(Uri.parse(url))) {
+                view.post(() -> { if (view.canGoBack()) view.goBack(); else view.loadUrl(APP + "index.html"); });
+                return;
+            }
+            view.evaluateJavascript(watchJs, null);
+        }
+    }
+
+    private boolean isAllowedWatch(Uri u) {
+        String host = u.getHost() == null ? "" : u.getHost();
+        return host.equals("m.youtube.com") && "/watch".equals(u.getPath())
+                && allowedWatch.contains(u.getQueryParameter("v") == null ? "" : u.getQueryParameter("v"));
     }
 
     private WebResourceResponse empty() {

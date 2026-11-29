@@ -5,7 +5,7 @@ var api = window.NSK || { // pratinjau di browser biasa
   get: function (k, d) { return this._s[k] || d; }, set: function (k, v) { this._s[k] = v; },
   resolveAll: function () {}, feed: function () {}, speak: function () {}, playerMode: function () {}, toast: function () {},
   offlineList: function () { return '[{"f":"Contoh Video.mp4","s":52428800}]'; }, freeSpace: function () { return '8000000000'; },
-  playOffline: function () {}, deleteOffline: function () {}, importVideo: function () {}, downloadCatalog: function () {}, markLocked: function () {}, addHistory: function () {},
+  playOffline: function () {}, deleteOffline: function () {}, importVideo: function () {}, downloadCatalog: function () {}, markLocked: function () {}, allowWatch: function () {}, addHistory: function () {},
   history: function () { return '{"v":[]}'; }, search: function () { return '[]'; }, preloadFeeds: function () {}, downloadUrl: function () {},
   addChannel: function () {}, removeChannel: function () {}, resetChannels: function () {}
 };

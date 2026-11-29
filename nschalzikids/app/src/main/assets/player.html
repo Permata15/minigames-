@@ -184,6 +184,14 @@
       return;
     }
     var v = curId();
+    // Cara ketiga: halaman YouTube versi HP (hanya video ini yang diizinkan).
+    if (v && api.allowWatch && !window.__triedWeb) {
+      window.__triedWeb = 1;
+      log("fallback web vid=" + v);
+      api.allowWatch(v);
+      location.replace("https://m.youtube.com/watch?v=" + v);
+      return;
+    }
     // Hanya sembunyikan permanen bila pemilik video melarang diputar di aplikasi lain (101/150).
     if (v && (code === 101 || code === 150)) api.markLocked(v);
     msg("😢 Video ini tidak bisa diputar (kode " + code + ").<br>Lanjut ke video berikutnya...");
