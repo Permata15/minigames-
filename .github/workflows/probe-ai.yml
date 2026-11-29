@@ -1,0 +1,36 @@
+name: Probe keyless AI
+on:
+  push:
+    paths: ['.github/workflows/probe-ai.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe endpoints
+        run: |
+          set +e
+          body='{"model":"MODEL","messages":[{"role":"user","content":"Jawab 1 kalimat: apa ibu kota Jepang?"}]}'
+          try() { # name url model extra-header
+            local b=${body/MODEL/$3}
+            local t0=$(date +%s.%N)
+            out=$(curl -s -m 40 -D /tmp/h -H 'Origin: https://localhost' -H 'Content-Type: application/json' $4 "$2" -d "$b")
+            local t1=$(date +%s.%N)
+            code=$(head -1 /tmp/h | awk '{print $2}')
+            acao=$(grep -i '^access-control-allow-origin' /tmp/h | tr -d '\r')
+            ra=$(grep -i '^retry-after' /tmp/h | tr -d '\r')
+            printf '%-12s %s %5.1fs [%s] [%s] %s\n' "$1" "$code" "$(echo "$t1-$t0"|bc)" "$acao" "$ra" "$(echo "$out" | head -c 260 | tr '\n' ' ')"
+          }
+          echo "### burst pollinations (5x back-to-back)"
+          for i in 1 2 3 4 5; do try poll https://text.pollinations.ai/openai openai; done
+          echo "### llm7"
+          for i in 1 2 3; do try llm7 https://api.llm7.io/v1/chat/completions gpt-4.1-nano; done
+          try llm7-def https://api.llm7.io/v1/chat/completions default
+          curl -s -m 20 https://api.llm7.io/v1/models | head -c 1500; echo
+          echo "### hackclub"
+          try hackclub https://ai.hackclub.com/chat/completions x
+          echo "### deepinfra"
+          try deepinfra https://api.deepinfra.com/v1/openai/chat/completions meta-llama/Meta-Llama-3.1-8B-Instruct
+          echo "### pollinations after 20s"
+          sleep 20; try poll https://text.pollinations.ai/openai openai
+          echo "### CORS preflight llm7"
+          curl -s -m 20 -X OPTIONS -D - -o /dev/null -H Origin:https://localhost -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type,authorization' https://api.llm7.io/v1/chat/completions
