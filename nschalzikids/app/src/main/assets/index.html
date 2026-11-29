@@ -62,7 +62,7 @@
 
 <div class="row-title">💬 Subtitle</div>
 <div class="row" id="subs"></div>
-<footer>Hanya channel pilihan · Iklan diblokir · Usia 4–10 tahun</footer>
+<footer>Hanya channel pilihan · Iklan diblokir · Video offline · Usia 4–10 tahun</footer>
 
 <div class="gate" id="gate">
   <div class="box">
@@ -82,7 +82,10 @@
   ];
   var SUBS = [["id", "🇮🇩 Indonesia"], ["en", "🇬🇧 English"], ["ms", "🇲🇾 Melayu"], ["de", "🇩🇪 Deutsch"], ["ja", "🇯🇵 日本語"]];
   var FLAG = { id: "🇮🇩", en: "🇬🇧", ms: "🇲🇾", de: "🇩🇪", ja: "🇯🇵" };
-  var ORDER = ["Islami", "Indonesia", "English", "Malaysia", "Deutsch", "日本語", "Pilihan Orang Tua"];
+  var ORDER = ["Islami", "Bahasa Arab", "Kartun Seru", "Prakarya", "Indonesia", "English", "Malaysia", "Deutsch", "日本語", "Pilihan Orang Tua"];
+  var ICON = { "Islami": "🌙 ", "Bahasa Arab": "🕌 ", "Kartun Seru": "😄 ", "Prakarya": "✂️ ", "Indonesia": "🇮🇩 ", "English": "🇬🇧 ",
+    "Malaysia": "🇲🇾 ", "Deutsch": "🇩🇪 ", "日本語": "🇯🇵 " };
+  function mb(n) { return n > 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : Math.round(n / 1048576) + " MB"; }
 
   function card(id, href, pic, title, sub, cls) {
     return "<a class='card " + (cls || "") + "' data-f id='" + id + "' href='" + esc(href) + "'><div class='pic'>" + pic +
@@ -99,14 +102,30 @@
     });
     html += "</div>";
 
+    // Video offline (tersimpan di perangkat, bisa ditonton tanpa internet).
+    var off = JSON.parse(api.offlineList ? api.offlineList() : "[]");
+    html += "<div class='row-title'>📥 Video Offline</div><div class='row'>";
+    off.forEach(function (v, i) {
+      html += "<a class='card' data-f id='o-" + i + "' href='#' data-o='" + esc(v.f) + "'><div class='pic' style='background:#D8ECFF'>🎬</div>" +
+        esc(v.f.replace(/\.[^.]+$/, "")) + "<small>" + mb(v.s) + "</small></a>";
+      if (parent) html += "<button class='del' data-f id='od-" + i + "' data-od='" + esc(v.f) + "'>✕</button>";
+    });
+    if (parent) {
+      html += "<button class='card' data-f id='imp' style='border:0'><div class='pic' style='background:#D7F5E5'>📂</div>Ambil dari HP / Flashdisk</button>" +
+        "<button class='card' data-f id='dl' style='border:0'><div class='pic' style='background:#D7F5E5'>🌐</div>Unduh dari link video</button>";
+    } else if (!off.length) {
+      html += "<div class='card' style='width:auto;max-width:420px;text-align:left;font-weight:normal'>Belum ada video offline.<br>Minta orang tua menambahkan lewat 🔒 Orang Tua.</div>";
+    }
+    html += "</div>";
+    if (parent) html += "<p id='offmsg' style='margin:0 4vw;font-size:15px'>" + (api.freeSpace ? "Sisa memori: " + mb(+api.freeSpace()) : "") + "</p>";
+
     var list = JSON.parse(api.channels()), groups = {};
     list.forEach(function (ch, idx) { ch.idx = idx; (groups[ch.c] = groups[ch.c] || []).push(ch); });
     var cats = ORDER.concat(Object.keys(groups).filter(function (c) { return ORDER.indexOf(c) < 0; }));
     cats.forEach(function (cat) {
       var items = (groups[cat] || []).filter(function (ch) { return parent || (ch.i && ch.x != 1); });
       if (!items.length) return;
-      html += "<div class='row-title'>" + ({ "Islami": "🌙 ", "Indonesia": "🇮🇩 ", "English": "🇬🇧 ", "Malaysia": "🇲🇾 ",
-        "Deutsch": "🇩🇪 ", "日本語": "🇯🇵 " }[cat] || "⭐ ") + esc(cat) + "</div><div class='row'>";
+      html += "<div class='row-title'>" + (ICON[cat] || "⭐ ") + esc(cat) + "</div><div class='row'>";
       items.forEach(function (ch) {
         var pic = ch.a ? "<img loading='lazy' decoding='async' src='" + esc(ch.a) + "' onerror=\"this.parentNode.textContent='" + esc(ch.e) + "'\">" : esc(ch.e || "⭐");
         var ok = ch.i && ch.x != 1;
@@ -125,9 +144,20 @@
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-s],[data-i],#lock,.bad");
+    var t = e.target.closest("[data-s],[data-i],[data-o],[data-od],#imp,#dl,#lock,.bad");
     if (!t) return;
     e.preventDefault();
+    if (t.dataset.o) { api.playOffline(t.dataset.o); return; }
+    if (t.dataset.od) { if (confirm("Hapus video ini dari perangkat?")) { api.deleteOffline(t.dataset.od); render(); restoreFocus(); } return; }
+    if (t.id === "imp") { api.importVideo(); return; }
+    if (t.id === "dl") {
+      var u = prompt("Tempel link file video (.mp4) yang boleh diunduh:");
+      if (!u) return;
+      var nm = prompt("Nama video:", "") || "";
+      $("offmsg").textContent = "⏳ Mengunduh...";
+      api.downloadUrl(u, nm, cb(function (r) { render(); $("offmsg").textContent = (r.ok ? "✅ Tersimpan: " : "⚠️ ") + r.msg; }));
+      return;
+    }
     if (t.classList.contains("bad")) { api.toast("Channel belum ditemukan. Periksa nama channel di Mode Orang Tua."); return; }
     if (t.dataset.s) { api.set("sub", t.dataset.s); render(); focusEl($("s-" + t.dataset.s)); return; }
     if (t.dataset.i) { if (confirm("Hapus channel ini?")) { api.removeChannel(+t.dataset.i); render(); restoreFocus(); } return; }
@@ -155,6 +185,8 @@
     return false;
   };
   window.__nskLocked = function () { render(); };
+  window.__nskOffline = function () { render(); };
+  window.__nskProgress = function (t) { var m = $("offmsg"); if (m) m.textContent = t; };
 
   $("add").onclick = function () {
     var v = $("inp").value.trim(); if (!v) return;

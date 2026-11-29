@@ -3,7 +3,20 @@ package com.nschalzi.kids;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.UiModeManager;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.widget.FrameLayout;
+import android.widget.MediaController;
+import android.widget.TextView;
+import android.widget.VideoView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
@@ -79,6 +92,14 @@ public class MainActivity extends Activity {
             {"English", "🔬", "SciShow Kids", "scishowkids", "", "en"},
             {"English", "🦒", "PBS KIDS", "pbskids", "", "en"},
             {"Deutsch", "🐭", "Die Maus", "diemaus", "", "de"},
+            {"Bahasa Arab", "🕌", "Learn with Zakaria", "", "UCtlcIZVBdFPSAtCoNZsTusg", "en"},
+            {"Kartun Seru", "🐶", "Bluey", "blueyofficialchannel", "UCVzLLZkDuFGAE2BGdBuBNBg", "en"},
+            {"Kartun Seru", "👮", "Sheriff Labrador", "sherifflabrador", "UCXIvAXVdbUDzIFhVwB9RR-g", "en"},
+            {"Kartun Seru", "🚌", "BabyBus Indonesia (Polisi Labrador)", "", "UC5v3gjCQLFeg8eBXO7ShdpQ", "id"},
+            {"Prakarya", "✂️", "Kreasi Rupa Rupi", "", "UCxt9VUrBMIlKnOtHnp8cqLg", "id"},
+            {"Prakarya", "🖍️", "MelliArt Indonesia", "", "UC-YDtjPIU4Fd7LSnETbCtlw", "id"},
+            {"Prakarya", "🎨", "Art for Kids Hub", "artforkidshub", "UC5XMF3Inoi8R9nSI8ChOsdQ", "en"},
+            {"Deutsch", "🐶", "Bluey Deutsch", "", "UCcOc3TjyW-utzRMOB7CXDEA", "de"},
             {"日本語", "🐯", "しまじろうチャンネル", "", "UCQOkMREmJU1KbbbnHWhkzxg", "ja"},
             {"日本語", "🐯", "Shimajiro (English)", "", "UC5flffL48dcmWolzXrPJA_A", "en"},
     };
@@ -94,6 +115,11 @@ public class MainActivity extends Activity {
     };
 
     private WebView web;
+    private FrameLayout playerBox;
+    private VideoView video;
+    private TextView osd;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final int PICK_VIDEO = 41;
     private SharedPreferences prefs;
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private TextToSpeech tts;
@@ -117,7 +143,31 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
-        setContentView(web);
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        playerBox = new FrameLayout(this);
+        playerBox.setBackgroundColor(Color.BLACK);
+        playerBox.setVisibility(View.GONE);
+        video = new VideoView(this);
+        playerBox.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        osd = new TextView(this);
+        osd.setTextColor(Color.WHITE);
+        osd.setTextSize(20);
+        osd.setShadowLayer(6, 0, 2, Color.BLACK);
+        osd.setPadding(dp(24), dp(18), dp(24), dp(18));
+        playerBox.addView(osd, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        root.addView(playerBox, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        MediaController mc = new MediaController(this);
+        mc.setAnchorView(video);
+        video.setMediaController(mc);
+        video.setOnCompletionListener(mp -> closeVideo());
+        video.setOnErrorListener((mp, what, extra) -> {
+            Toast.makeText(this, "Video tidak bisa diputar 😢", Toast.LENGTH_LONG).show();
+            closeVideo();
+            return true;
+        });
 
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -146,7 +196,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ data
 
     /** Naikkan angka ini setiap kali channel bawaan ditambah. */
-    private static final int PRESET_VER = 2;
+    private static final int PRESET_VER = 3;
 
     private static JSONObject presetObj(String[] p) throws Exception {
         return new JSONObject().put("c", p[0]).put("e", p[1]).put("n", p[2])
@@ -375,6 +425,70 @@ public class MainActivity extends Activity {
             });
         }
 
+        // ---------------- video offline ----------------
+        @JavascriptInterface
+        public String offlineList() {
+            JSONArray a = new JSONArray();
+            File[] fs = videoDir().listFiles();
+            if (fs != null) {
+                java.util.Arrays.sort(fs, (x, y) -> x.getName().compareToIgnoreCase(y.getName()));
+                for (File f : fs) {
+                    if (f.isFile() && !f.getName().endsWith(".part")) {
+                        try { a.put(new JSONObject().put("f", f.getName()).put("s", f.length())); } catch (Exception ignored) { }
+                    }
+                }
+            }
+            return a.toString();
+        }
+
+        @JavascriptInterface
+        public void playOffline(String name) {
+            File f = new File(videoDir(), new File(name).getName());
+            if (f.exists()) runOnUiThread(() -> openVideo(f));
+        }
+
+        @JavascriptInterface
+        public void deleteOffline(String name) {
+            if (!parentMode) return;
+            File f = new File(videoDir(), new File(name).getName());
+            if (f.exists()) f.delete();
+        }
+
+        @JavascriptInterface
+        public String freeSpace() {
+            return String.valueOf(videoDir().getUsableSpace());
+        }
+
+        @JavascriptInterface
+        public void importVideo() {
+            if (!parentMode) return;
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("video/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try {
+                    startActivityForResult(i, PICK_VIDEO);
+                } catch (ActivityNotFoundException e) {
+                    try {
+                        Intent g = new Intent(Intent.ACTION_GET_CONTENT);
+                        g.addCategory(Intent.CATEGORY_OPENABLE);
+                        g.setType("video/*");
+                        startActivityForResult(g, PICK_VIDEO);
+                    } catch (ActivityNotFoundException e2) {
+                        Toast.makeText(MainActivity.this, "Perangkat ini tidak punya pemilih file. Gunakan Unduh dari link.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        /** Unduh file video dari link langsung (.mp4 dll). Link YouTube ditolak. */
+        @JavascriptInterface
+        public void downloadUrl(String url, String name, int cb) {
+            if (!parentMode) return;
+            pool.execute(() -> callback(cb, download(url, name)));
+        }
+
         @JavascriptInterface
         public void removeChannel(int index) {
             if (!parentMode) return;
@@ -390,6 +504,173 @@ public class MainActivity extends Activity {
             if (!parentMode) return;
             prefs.edit().remove(KEY_CH).apply();
         }
+    }
+
+    // ------------------------------------------------------------------ offline videos
+
+    private File videoDir() {
+        File d = getExternalFilesDir("videos");
+        if (d == null) d = new File(getFilesDir(), "videos");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    private static String safeName(String n) {
+        n = n == null ? "" : n.replaceAll("[\\\\/:*?\"<>|\\n\\r]", "_").trim();
+        if (n.isEmpty()) n = "video-" + System.currentTimeMillis();
+        if (!n.matches("(?i).*\\.(mp4|m4v|webm|mkv|3gp|mov)$")) n += ".mp4";
+        return n.length() > 90 ? n.substring(n.length() - 90) : n;
+    }
+
+    private void progress(String text) {
+        web.post(() -> web.evaluateJavascript("window.__nskProgress&&__nskProgress(" + JSONObject.quote(text) + ")", null));
+    }
+
+    private String download(String url, String name) {
+        try {
+            Uri u = Uri.parse(url.trim());
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
+            if (host.contains("youtube.com") || host.equals("youtu.be") || host.contains("googlevideo.com")) {
+                return "{\"ok\":0,\"msg\":\"Video YouTube tidak bisa diunduh. Gunakan link file video (.mp4) yang boleh diunduh.\"}";
+            }
+            if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) throw new Exception("link");
+            HttpURLConnection c = (HttpURLConnection) new URL(u.toString()).openConnection();
+            c.setInstanceFollowRedirects(true);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", UA_DESKTOP);
+            String type = c.getContentType() == null ? "" : c.getContentType();
+            if (c.getResponseCode() != 200 || !(type.startsWith("video/") || type.startsWith("application/octet-stream"))) {
+                return "{\"ok\":0,\"msg\":\"Link ini bukan file video yang bisa diunduh.\"}";
+            }
+            long total = c.getContentLengthLong();
+            if (total > 0 && total > videoDir().getUsableSpace() - 50_000_000L) {
+                return "{\"ok\":0,\"msg\":\"Memori tidak cukup.\"}";
+            }
+            String fn = safeName(name == null || name.trim().isEmpty() ? u.getLastPathSegment() : name);
+            File part = new File(videoDir(), fn + ".part");
+            long done = 0, last = 0;
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    done += n;
+                    if (done - last > 2_000_000) {
+                        last = done;
+                        progress("⏳ " + (done >> 20) + " MB" + (total > 0 ? " / " + (total >> 20) + " MB" : ""));
+                    }
+                }
+            }
+            File dest = new File(videoDir(), fn);
+            if (!part.renameTo(dest)) throw new Exception("rename");
+            return "{\"ok\":1,\"msg\":" + JSONObject.quote(fn) + "}";
+        } catch (Exception e) {
+            return "{\"ok\":0,\"msg\":\"Gagal mengunduh. Periksa link & internet.\"}";
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_VIDEO || res != RESULT_OK || data == null) return;
+        java.util.List<Uri> uris = new java.util.ArrayList<>();
+        if (data.getClipData() != null) {
+            for (int k = 0; k < data.getClipData().getItemCount(); k++) uris.add(data.getClipData().getItemAt(k).getUri());
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        pool.execute(() -> {
+            int ok = 0;
+            for (Uri uri : uris) {
+                String name = "video.mp4";
+                try (Cursor cur = getContentResolver().query(uri, null, null, null, null)) {
+                    if (cur != null && cur.moveToFirst()) {
+                        int col = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (col >= 0) name = cur.getString(col);
+                    }
+                } catch (Exception ignored) { }
+                File dest = new File(videoDir(), safeName(name));
+                progress("⏳ Menyalin " + dest.getName() + "...");
+                try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(dest)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    ok++;
+                } catch (Exception e) {
+                    dest.delete();
+                }
+            }
+            progress("✅ " + ok + " video ditambahkan");
+            web.post(() -> web.evaluateJavascript("window.__nskOffline&&__nskOffline()", null));
+        });
+    }
+
+    private void openVideo(File f) {
+        playerBox.setVisibility(View.VISIBLE);
+        web.setVisibility(View.INVISIBLE);
+        setFullscreenBars(true);
+        if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        video.setVideoURI(Uri.fromFile(f));
+        video.requestFocus();
+        video.start();
+        showOsd(f.getName().replaceAll("\\.[^.]+$", ""));
+    }
+
+    private void closeVideo() {
+        if (playerBox.getVisibility() != View.VISIBLE) return;
+        video.stopPlayback();
+        playerBox.setVisibility(View.GONE);
+        web.setVisibility(View.VISIBLE);
+        setFullscreenBars(false);
+        if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        web.requestFocus();
+    }
+
+    private void showOsd(String text) {
+        osd.setText(text);
+        osd.setVisibility(View.VISIBLE);
+        ui.removeCallbacksAndMessages("osd");
+        ui.postAtTime(() -> osd.setVisibility(View.GONE), "osd", android.os.SystemClock.uptimeMillis() + 3000);
+    }
+
+    private static String fmt(int ms) {
+        int s = ms / 1000;
+        return (s / 60) + ":" + String.format(Locale.ROOT, "%02d", s % 60);
+    }
+
+    /** Tombol remote saat memutar video offline. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (playerBox != null && playerBox.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
+            switch (e.getKeyCode()) {
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_SPACE:
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    if (video.isPlaying()) video.pause(); else video.start();
+                    showOsd((video.isPlaying() ? "▶ " : "⏸ ") + fmt(video.getCurrentPosition()) + " / " + fmt(video.getDuration()));
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    video.seekTo(Math.max(0, video.getCurrentPosition() - 10000));
+                    showOsd("⏪ " + fmt(video.getCurrentPosition()) + " / " + fmt(video.getDuration()));
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    video.seekTo(Math.min(video.getDuration(), video.getCurrentPosition() + 10000));
+                    showOsd("⏩ " + fmt(video.getCurrentPosition()) + " / " + fmt(video.getDuration()));
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
+                    showOsd(fmt(video.getCurrentPosition()) + " / " + fmt(video.getDuration()));
+                    return true;
+                case KeyEvent.KEYCODE_BACK:
+                    closeVideo();
+                    return true;
+                default:
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     // ------------------------------------------------------------------ web client

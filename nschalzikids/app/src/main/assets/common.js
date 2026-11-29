@@ -4,6 +4,8 @@ var api = window.NSK || { // pratinjau di browser biasa
   online: function () { return true; }, isParent: function () { return this._p; }, setParent: function (v) { this._p = v; },
   get: function (k, d) { return this._s[k] || d; }, set: function (k, v) { this._s[k] = v; },
   resolveAll: function () {}, feed: function () {}, speak: function () {}, playerMode: function () {}, toast: function () {},
+  offlineList: function () { return '[{"f":"Contoh Video.mp4","s":52428800}]'; }, freeSpace: function () { return '8000000000'; },
+  playOffline: function () {}, deleteOffline: function () {}, importVideo: function () {}, downloadUrl: function () {},
   addChannel: function () {}, removeChannel: function () {}, resetChannels: function () {}
 };
 var __cbs = {}, __cbn = 1;
