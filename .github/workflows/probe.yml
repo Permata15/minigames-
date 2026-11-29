@@ -1,0 +1,23 @@
+name: Probe sources
+on:
+  push:
+    paths: [".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for p in categories/movies categories/series categories/animation categories/kids categories/documentary categories/classic categories/entertainment countries/id languages/ind languages/eng languages/deu; do
+            u="https://iptv-org.github.io/iptv/$p.m3u"
+            code=$(curl -s -o f.m3u -w '%{http_code}' -L "$u"); n=$(grep -c '^#EXTINF' f.m3u || true); echo "$code $n $u"
+          done
+          echo '--- sample movies'; curl -sL https://iptv-org.github.io/iptv/categories/movies.m3u | head -12
+          q() { n=$(curl -s -G "https://archive.org/advancedsearch.php" --data-urlencode "q=$1" -d 'fl[]=identifier' -d rows=0 -d output=json | jq .response.numFound); echo "$n | $1"; }
+          q 'creator:("Blender Foundation") AND mediatype:(movies)'
+          q 'subject:("open movie") AND mediatype:(movies)'
+          q 'title:(Sintel OR "Tears of Steel" OR "Big Buck Bunny" OR "Cosmos Laundromat" OR "Elephants Dream" OR "Sprite Fright" OR Spring OR "Agent 327" OR Charge) AND mediatype:(movies) AND licenseurl:(*creativecommons*)'
+          echo '--- blender sample'
+          curl -s -G "https://archive.org/advancedsearch.php" --data-urlencode 'q=title:(Sintel OR "Tears of Steel" OR "Big Buck Bunny" OR "Cosmos Laundromat" OR "Elephants Dream" OR "Sprite Fright" OR "Agent 327" OR "Caminandes") AND mediatype:(movies) AND licenseurl:(*creativecommons*)' -d 'fl[]=identifier' -d 'fl[]=title' -d 'fl[]=year' -d 'fl[]=downloads' -d 'sort[]=downloads desc' -d rows=30 -d output=json | jq -r '.response.docs[] | "\(.downloads) \(.year) \(.identifier) | \(.title)"'
+          for id in Sintel tears-of-steel BigBuckBunny_124 ElephantsDream CosmosLaundromat; do
+            echo "--- files $id"; curl -s "https://archive.org/metadata/$id" | jq -r '.files[]?.name' | grep -iE '\.(mp4|srt|vtt)$' | head -20
+          done
