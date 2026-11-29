@@ -57,6 +57,10 @@
   var idx = +qs("i") || 0;
   var player = null, playing = false, ccOn = true, hideT = 0;
 
+  function curId() {
+    if (list) { try { return player.getVideoData().video_id; } catch (e) { return ""; } }
+    return queue.v[idx] ? queue.v[idx].v : "";
+  }
   function title() {
     if (list) { try { var d = player.getVideoData(); return d && d.title ? d.title : (qs("n") || ""); } catch (e) { return qs("n") || ""; } }
     return queue.v[idx] ? queue.v[idx].t : "";
@@ -144,11 +148,12 @@
         onStateChange: function (e) {
           playing = e.data === 1;
           $("pp").textContent = playing ? "⏸" : "▶";
-          if (e.data === 1) { msg(""); showOv(); }
+          if (e.data === 1) { msg(""); showOv(); var v = curId(); if (v) api.addHistory(v, title(), qs("n") || queue.n || ""); }
           if (e.data === 2) showOv("pp");
           if (e.data === 0 && !list) next();
         },
         onError: function () {
+          var v = curId(); if (v) api.markLocked(v); // sembunyikan video terkunci untuk seterusnya
           msg("😢 Video ini tidak bisa diputar.<br>Lanjut ke video berikutnya...");
           setTimeout(function () { msg(""); next(); }, 2500);
         }

@@ -296,12 +296,12 @@ public class MainActivity extends Activity {
 
     /** Daftar video terbaru channel dari RSS resmi YouTube (tanpa Shorts). */
     private String feed(String id, boolean force) {
-        String key = "feed2_" + id;
+        String key = "feed3_" + id;
         String cached = prefs.getString(key, null);
         try {
             if (cached != null && !force) {
                 JSONObject c = new JSONObject(cached);
-                if (System.currentTimeMillis() - c.optLong("t") < 3 * 3600_000L) return cached;
+                if (System.currentTimeMillis() - c.optLong("t") < 3 * 3600_000L) return withoutLocked(cached);
             }
             // 1) Video panjang saja (playlist otomatis UULF...), 2) cadangan: semua unggahan termasuk Shorts.
             JSONArray list = parseFeed(tryGet("https://www.youtube.com/feeds/videos.xml?playlist_id=UULF" + id.substring(2)), true);
@@ -310,13 +310,86 @@ public class MainActivity extends Activity {
                 list = parseFeed(xml, true);
                 if (list.length() == 0) list = parseFeed(xml, false);
             }
+            list = onlyPlayable(list, id);
+            setChannelLocked(id, list.length() == 0);
             String out = new JSONObject().put("t", System.currentTimeMillis()).put("v", list).toString();
             prefs.edit().putString(key, out).apply();
             return out;
         } catch (Exception e) {
-            if (cached != null) return cached; // offline: pakai daftar tersimpan
+            if (cached != null) return withoutLocked(cached); // offline: pakai daftar tersimpan
             return "{\"err\":1,\"v\":[]}";
         }
+    }
+
+    /** Cek izin putar di aplikasi lain (oEmbed): 200 = boleh, 401/403/404 = terkunci. Hasil disimpan. */
+    private boolean embeddable(String vid) {
+        String k = "e_" + vid;
+        String c = prefs.getString(k, null);
+        if (c != null) return c.equals("1");
+        try {
+            HttpURLConnection con = (HttpURLConnection) new URL(
+                    "https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + vid).openConnection();
+            con.setConnectTimeout(8000);
+            con.setReadTimeout(8000);
+            con.setRequestProperty("User-Agent", UA_DESKTOP);
+            int code = con.getResponseCode();
+            con.disconnect();
+            if (code == 200) { prefs.edit().putString(k, "1").apply(); return true; }
+            if (code == 401 || code == 403 || code == 404) { prefs.edit().putString(k, "0").apply(); return false; }
+        } catch (Exception ignored) { }
+        return true; // tidak pasti (mis. jaringan): biarkan, pemutar akan melewati bila gagal
+    }
+
+    private JSONArray onlyPlayable(JSONArray list, String channelId) {
+        java.util.concurrent.ExecutorService ex = Executors.newFixedThreadPool(6);
+        try {
+            java.util.List<java.util.concurrent.Future<Boolean>> fs = new java.util.ArrayList<>();
+            for (int k = 0; k < list.length(); k++) {
+                final String vid = list.optJSONObject(k).optString("v");
+                fs.add(ex.submit(() -> embeddable(vid) && !isLocked(vid)));
+            }
+            JSONArray out = new JSONArray();
+            for (int k = 0; k < list.length(); k++) {
+                boolean ok;
+                try { ok = fs.get(k).get(); } catch (Exception e) { ok = true; }
+                if (ok) out.put(list.optJSONObject(k).put("c", channelId));
+            }
+            return out;
+        } catch (Exception e) {
+            return list;
+        } finally {
+            ex.shutdown();
+        }
+    }
+
+    private boolean isLocked(String vid) {
+        return prefs.getStringSet("locked", java.util.Collections.emptySet()).contains(vid);
+    }
+
+    private String withoutLocked(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            JSONArray in = o.optJSONArray("v"), out = new JSONArray();
+            if (in == null) return json;
+            for (int k = 0; k < in.length(); k++) {
+                if (!isLocked(in.optJSONObject(k).optString("v"))) out.put(in.optJSONObject(k));
+            }
+            return o.put("v", out).toString();
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    private void setChannelLocked(String id, boolean locked) {
+        JSONArray a = channels();
+        boolean changed = false;
+        for (int k = 0; k < a.length(); k++) {
+            JSONObject o = a.optJSONObject(k);
+            if (id.equals(o.optString("i")) && (o.optInt("lk") == 1) != locked) {
+                try { if (locked) o.put("lk", 1); else o.remove("lk"); changed = true; } catch (Exception ignored) { }
+            }
+        }
+        if (changed) saveChannels(a);
     }
 
     private static String tryGet(String url) {
@@ -514,6 +587,75 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     callback(cb, "{\"ok\":0,\"msg\":\"Video tidak ditemukan\"}");
                 }
+            });
+        }
+
+        /** Video gagal diputar (terkunci/dibatasi): sembunyikan untuk seterusnya. */
+        @JavascriptInterface
+        public void markLocked(String vid) {
+            java.util.Set<String> s = new java.util.HashSet<>(prefs.getStringSet("locked", java.util.Collections.emptySet()));
+            s.add(vid);
+            prefs.edit().putStringSet("locked", s).putString("e_" + vid, "0").apply();
+            try {
+                JSONArray h = new JSONArray(prefs.getString("history", "[]")), out = new JSONArray();
+                for (int k = 0; k < h.length(); k++) if (!vid.equals(h.optJSONObject(k).optString("v"))) out.put(h.optJSONObject(k));
+                prefs.edit().putString("history", out.toString()).apply();
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void addHistory(String v, String t, String c) {
+            try {
+                JSONArray h = new JSONArray(prefs.getString("history", "[]")), out = new JSONArray();
+                out.put(new JSONObject().put("v", v).put("t", t).put("c", c));
+                for (int k = 0; k < h.length() && out.length() < 20; k++) {
+                    if (!v.equals(h.optJSONObject(k).optString("v"))) out.put(h.optJSONObject(k));
+                }
+                prefs.edit().putString("history", out.toString()).apply();
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public String history() {
+            return withoutLocked("{\"v\":" + prefs.getString("history", "[]") + "}");
+        }
+
+        /** Cari judul video di daftar channel yang diizinkan (yang sudah pernah dimuat). */
+        @JavascriptInterface
+        public String search(String q) {
+            JSONArray res = new JSONArray();
+            String[] words = q.toLowerCase(Locale.ROOT).trim().split("\\s+");
+            JSONArray chs = MainActivity.this.channels();
+            for (int k = 0; k < chs.length() && res.length() < 60; k++) {
+                JSONObject ch = chs.optJSONObject(k);
+                if (ch.optString("i").isEmpty() || ch.optInt("lk") == 1) continue;
+                String cached = prefs.getString("feed3_" + ch.optString("i"), null);
+                if (cached == null) continue;
+                try {
+                    JSONArray v = new JSONObject(withoutLocked(cached)).optJSONArray("v");
+                    String cname = ch.optString("n").toLowerCase(Locale.ROOT);
+                    for (int j = 0; v != null && j < v.length(); j++) {
+                        JSONObject it = v.optJSONObject(j);
+                        String hay = it.optString("t").toLowerCase(Locale.ROOT) + " " + cname;
+                        boolean all = true;
+                        for (String w : words) if (!w.isEmpty() && !hay.contains(w)) { all = false; break; }
+                        if (all) res.put(new JSONObject().put("v", it.optString("v")).put("t", it.optString("t")).put("n", ch.optString("n")));
+                    }
+                } catch (Exception ignored) { }
+            }
+            return res.toString();
+        }
+
+        /** Muat daftar video semua channel di latar belakang (agar pencarian lengkap). */
+        @JavascriptInterface
+        public void preloadFeeds(int cb) {
+            pool.execute(() -> {
+                JSONArray chs = MainActivity.this.channels();
+                for (int k = 0; k < chs.length(); k++) {
+                    String i = chs.optJSONObject(k).optString("i");
+                    if (!i.isEmpty()) MainActivity.this.feed(i, false);
+                }
+                callback(cb, "{}");
             });
         }
 

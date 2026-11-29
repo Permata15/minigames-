@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Cari Video</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 4vw 6px}
+  .q{flex:1;min-width:220px;background:#fff;border-radius:18px;padding:12px 18px;font-size:24px;font-weight:bold;min-height:56px;
+    border:3px solid var(--pink2)}
+  .q:empty:before{content:"Ketik dengan tombol huruf di bawah…";opacity:.4;font-weight:normal;font-size:18px}
+  .kb{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;padding:8px 4vw;max-width:900px}
+  .kb button{border:0;border-radius:14px;background:#fff;font-size:22px;font-weight:bold;padding:12px 0;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+  .kb .w2{grid-column:span 2}.kb .w3{grid-column:span 3}
+  .quick{display:flex;flex-wrap:wrap;gap:10px;padding:6px 4vw}
+  .quick button{border:0;border-radius:999px;background:#D7F5E5;padding:12px 20px;font-size:19px;font-weight:bold}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:10px 4vw 40px}
+  .vid{border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .vid img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#FFE3EE}
+  .vid .t{padding:8px 12px 2px;font-size:15px;font-weight:bold;line-height:1.3;height:3.3em;overflow:hidden}
+  .vid small{display:block;padding:0 12px 10px;opacity:.65;font-size:12px}
+  .count{padding:0 4vw;font-size:15px;opacity:.75}
+  @media (max-width:600px){.kb{grid-template-columns:repeat(7,1fr)}.kb button{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn" data-f id="back">⬅ Kembali</button>
+  <div class="q" id="q"></div>
+</div>
+<div class="kb" id="kb"></div>
+<div class="quick" id="quick"></div>
+<p class="count" id="count"></p>
+<div class="grid" id="grid"></div>
+
+<script src="common.js"></script>
+<script>
+  var q = "";
+  $("back").onclick = function () { history.back(); };
+  var keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+  $("kb").innerHTML = keys.map(function (k) { return "<button data-f id='k" + k + "' data-k='" + k + "'>" + k + "</button>"; }).join("") +
+    "<button data-f class='w2' id='kspc' data-k=' '>␣ Spasi</button><button data-f class='w2' id='kdel' data-k='DEL'>⌫ Hapus</button>" +
+    "<button data-f class='w2' id='kclr' data-k='CLR'>✕ Kosongkan</button>";
+  var QUICK = ["nussa", "upin", "omar", "kabi", "riko", "doa", "huruf", "angka", "lagu", "nabi", "bluey", "craft", "draw", "arabic"];
+  $("quick").innerHTML = QUICK.map(function (w, i) { return "<button data-f id='w" + i + "' data-w='" + w + "'>" + w + "</button>"; }).join("");
+
+  var t = 0;
+  function setQ(v) { q = v; $("q").textContent = q; clearTimeout(t); t = setTimeout(run, 250); try { sessionStorage.setItem("lastq", q); } catch (e) {} }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-k],[data-w],[data-r]"); if (!b) return;
+    e.preventDefault();
+    if (b.dataset.k) {
+      var k = b.dataset.k;
+      setQ(k === "DEL" ? q.slice(0, -1) : k === "CLR" ? "" : (q + k.toLowerCase()).slice(0, 40));
+    } else if (b.dataset.w) {
+      setQ(b.dataset.w);
+    } else if (b.dataset.r) {
+      location.href = "player.html?i=" + b.dataset.r;
+    }
+  });
+  // Keyboard fisik / keyboard remote juga bisa dipakai.
+  window.__keyHook = function (e) {
+    if (e.key.length === 1 && /[\w ]/.test(e.key)) { setQ((q + e.key.toLowerCase()).slice(0, 40)); e.preventDefault(); return true; }
+    if (e.key === "Backspace") { setQ(q.slice(0, -1)); e.preventDefault(); return true; }
+    return false;
+  };
+
+  function run() {
+    if (q.trim().length < 2) { $("grid").innerHTML = ""; $("count").textContent = q ? "Ketik minimal 2 huruf" : ""; return; }
+    var res = JSON.parse(api.search(q));
+    sessionStorage.setItem("queue", JSON.stringify({ v: res, n: "" }));
+    $("count").textContent = res.length ? res.length + " video ditemukan" : "Tidak ada video. Coba kata lain 🙂";
+    $("grid").innerHTML = res.map(function (r, i) {
+      return "<a class='vid' data-f id='r" + i + "' href='#' data-r='" + i + "'><img loading='lazy' decoding='async' src='https://i.ytimg.com/vi/" + esc(r.v) +
+        "/mqdefault.jpg' alt=''><div class='t'>" + esc(r.t) + "</div><small>" + esc(r.n) + "</small></a>";
+    }).join("");
+  }
+  try { var lq = sessionStorage.getItem("lastq"); if (lq) setQ(lq); } catch (e) {}
+  restoreFocus($("kA"));
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@
   .chip.on{background:var(--green);color:#fff}
   .del{flex:none;align-self:center;border:0;border-radius:14px;background:#ffdede;color:#b00;padding:10px 12px;font-size:15px;font-weight:bold}
   .bad{opacity:.5}
+  .vcard .pic.thumb{width:146px;height:82px;border-radius:12px}
   .panel{display:none;margin:14px 4vw;padding:16px;border:3px dashed var(--green);border-radius:20px;background:#fff}
   body.p .panel{display:block}
   .panel h3{margin:0 0 6px;color:var(--green)}
@@ -96,7 +97,17 @@
     var parent = api.isParent();
     document.body.classList.toggle("p", parent);
     $("net").style.display = api.online() ? "none" : "block";
-    var html = "<div class='row-title'>🎮 Belajar &amp; Main Offline</div><div class='row'>";
+    var html = "";
+    var hist = JSON.parse(api.history()).v || [];
+    html += "<div class='row-title'>🔍 Cari &amp; 🕘 Terakhir Ditonton</div><div class='row'>";
+    html += "<a class='card' data-f id='search' href='search.html'><div class='pic' style='background:#FFF1C2'>🔍</div>Cari Video<small>dari channel pilihan</small></a>";
+    hist.slice(0, 12).forEach(function (h, i) {
+      html += "<a class='card vcard' data-f id='h-" + i + "' href='#' data-h='" + i + "'><div class='pic thumb'><img loading='lazy' decoding='async' src='https://i.ytimg.com/vi/" +
+        esc(h.v) + "/mqdefault.jpg' alt=''></div>" + esc(h.t) + "<small>" + esc(h.c) + "</small></a>";
+    });
+    html += "</div>";
+    window.__hist = hist;
+    html += "<div class='row-title'>🎮 Belajar &amp; Main Offline</div><div class='row'>";
     LEARN.forEach(function (g) {
       html += card("g-" + g[0], "learn.html?g=" + g[0], "<span style='font-size:" + (g[1].length > 3 ? 30 : 50) + "px'>" + g[1] + "</span>", g[2], "", "learn");
     });
@@ -122,14 +133,14 @@
     list.forEach(function (ch, idx) { ch.idx = idx; (groups[ch.c] = groups[ch.c] || []).push(ch); });
     var cats = ORDER.concat(Object.keys(groups).filter(function (c) { return ORDER.indexOf(c) < 0; }));
     cats.forEach(function (cat) {
-      var items = (groups[cat] || []).filter(function (ch) { return parent || (ch.i && ch.x != 1); });
+      var items = (groups[cat] || []).filter(function (ch) { return parent || (ch.i && ch.x != 1 && ch.lk != 1); });
       if (!items.length) return;
       html += "<div class='row-title'>" + (ICON[cat] || "⭐ ") + esc(cat) + "</div><div class='row'>";
       items.forEach(function (ch) {
         var pic = ch.a ? "<img loading='lazy' decoding='async' src='" + esc(ch.a) + "' onerror=\"this.parentNode.textContent='" + esc(ch.e) + "'\">" : esc(ch.e || "⭐");
-        var ok = ch.i && ch.x != 1;
+        var ok = ch.i && ch.x != 1 && ch.lk != 1;
         html += card("c-" + (ch.i || ch.h), ok ? "channel.html?id=" + ch.i + "&n=" + encodeURIComponent(ch.n) + "&l=" + (ch.l || "id") : "#",
-          pic, ch.n, (FLAG[ch.l] || "") + (ok ? "" : " belum ditemukan"), ok ? "" : "bad");
+          pic, ch.n, (FLAG[ch.l] || "") + (ok ? "" : ch.lk == 1 ? " terkunci" : " belum ditemukan"), ok ? "" : "bad");
         if (parent) html += "<button class='del' data-f id='d-" + ch.idx + "' data-i='" + ch.idx + "'>✕</button>";
       });
       html += "</div>";
@@ -143,9 +154,13 @@
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-s],[data-i],[data-o],[data-od],#imp,#dl,#lock,.bad");
+    var t = e.target.closest("[data-s],[data-i],[data-o],[data-od],[data-h],#imp,#dl,#lock,.bad");
     if (!t) return;
     e.preventDefault();
+    if (t.dataset.h) {
+      sessionStorage.setItem("queue", JSON.stringify({ v: window.__hist, n: "" }));
+      location.href = "player.html?i=" + t.dataset.h; return;
+    }
     if (t.dataset.o) { api.playOffline(t.dataset.o); return; }
     if (t.dataset.od) { if (confirm("Hapus video ini dari perangkat?")) { api.deleteOffline(t.dataset.od); render(); restoreFocus(); } return; }
     if (t.id === "imp") { api.importVideo(); return; }
@@ -200,10 +215,15 @@
 
   function refresh() {
     if (!api.online()) return;
-    api.resolveAll(cb(function () {
+    function rerender() {
       var f = document.activeElement && document.activeElement.id;
       render();
       if (f && $(f)) $(f).focus({ preventScroll: true });
+    }
+    api.resolveAll(cb(function () {
+      rerender();
+      // Muat & periksa semua channel di latar: video/channel terkunci disembunyikan, pencarian jadi lengkap.
+      api.preloadFeeds(cb(rerender));
     }));
   }
   render();

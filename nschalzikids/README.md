@@ -8,6 +8,9 @@ https://github.com/Permata15/minigames-/releases/download/vidkids/EnschaElzi-Vid
 Pasang di HP/TV Android 8.0 ke atas. Di TV: unduh lewat browser di TV, atau salin ke flashdisk lalu buka dengan aplikasi pengelola file.
 
 ## Fitur
+- **Tidak ada video terkunci**: setiap video diperiksa dulu izin putarnya (oEmbed); video/channel yang dikunci pemiliknya otomatis disembunyikan, dan video yang gagal diputar langsung dilewati & tidak muncul lagi.
+- **🔍 Cari Video** dengan papan huruf di layar (cukup remote) + kata cepat (nussa, upin, doa, huruf, …), dan baris **🕘 Terakhir Ditonton**.
+- **⬇️ Pilihan Video Gratis**: video berlisensi bebas/domain publik yang bisa diunduh sekali lalu ditonton offline.
 - **Ramah remote TV**: semua menu bisa dipilih dengan tombol panah + OK, fokus terlihat jelas, muncul di menu aplikasi Android TV (banner).
 - **Pemutar video untuk remote**: OK = putar/jeda, ◀ ▶ = mundur/maju 10 detik, ▲ ▼ = tombol kontrol (sebelumnya, berikutnya, subtitle, kembali). Tombol media remote juga berfungsi.
 - **Hanya channel pilihan** yang mendidik & menghibur: Islami (Nussa & Rara, Riko, Omar & Hana, KABI Kisah Teladan Nabi), Indonesia, English, Malaysia (Upin & Ipin, Didi & Friends, Ejen Ali, BoBoiBoy), Deutsch, 日本語. Tidak ada pencarian bebas, Shorts, komentar, atau rekomendasi acak.
