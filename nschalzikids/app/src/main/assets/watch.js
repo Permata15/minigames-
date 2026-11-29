@@ -58,7 +58,7 @@
     if (!firstPlay && (document.querySelector("ytm-player-error-message-renderer,.ytp-error") || Date.now() - t0 > 30000)) {
       firstPlay = true;
       log("error code=web vid=" + VID + " host=2");
-      try { NSK.toast("Video ini tidak bisa diputar 😢"); } catch (e) {}
+      try { NSK.markLocked(VID); NSK.toast("Video ini tidak bisa diputar di wilayah ini 😢"); } catch (e) {}
       setTimeout(function () { history.back(); }, 1500);
     }
   }, 500);

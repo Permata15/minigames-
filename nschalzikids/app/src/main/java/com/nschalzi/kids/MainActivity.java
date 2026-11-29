@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
 
     /** Daftar video terbaru channel dari RSS resmi YouTube (tanpa Shorts). */
     private String feed(String id, boolean force) {
-        String key = "feed3_" + id;
+        String key = "feed4_" + id;
         String cached = prefs.getString(key, null);
         try {
             if (cached != null && !force) {
@@ -363,13 +363,51 @@ public class MainActivity extends Activity {
         return true; // tidak pasti (mis. jaringan): biarkan, pemutar akan melewati bila gagal
     }
 
+    /** Status putar sebuah video dari jaringan perangkat ini (mendeteksi blokir wilayah & larangan sisipan). */
+    private static String playStatus(String vid, String client, String version) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setDoOutput(true);
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("User-Agent", UA_DESKTOP);
+            String body = "{\"videoId\":\"" + vid + "\",\"context\":{\"client\":{\"clientName\":\"" + client
+                    + "\",\"clientVersion\":\"" + version + "\",\"hl\":\"id\"},\"thirdParty\":{\"embedUrl\":\"" + APP + "\"}}}";
+            try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+            String res;
+            try (InputStream in = c.getInputStream()) { res = new String(readAll(in), StandardCharsets.UTF_8); }
+            return find(res, "\"playabilityStatus\":\\{\"status\":\"([A-Z_]+)\"");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * Bisa diputar di sini? Sisipan (embed) atau halaman YouTube HP harus "OK".
+     * Hanya UNPLAYABLE/ERROR (mis. diblokir di wilayah ini) yang disembunyikan; hasil tak pasti tetap ditampilkan.
+     */
+    private boolean playableHere(String vid) {
+        String k = "p_" + vid;
+        String c = prefs.getString(k, null);
+        if (c != null) return c.equals("1");
+        String emb = playStatus(vid, "WEB_EMBEDDED_PLAYER", "1.20250101.00.00");
+        if (emb.equals("OK")) { prefs.edit().putString(k, "1").apply(); return true; }
+        String web = playStatus(vid, "MWEB", "2.20250101.00.00");
+        if (web.equals("OK")) { prefs.edit().putString(k, "1").apply(); return true; }
+        boolean blocked = (emb.equals("UNPLAYABLE") || emb.equals("ERROR")) && (web.equals("UNPLAYABLE") || web.equals("ERROR"));
+        if (blocked) { prefs.edit().putString(k, "0").apply(); return false; }
+        return embeddable(vid); // tidak pasti: pakai pemeriksaan lama
+    }
+
     private JSONArray onlyPlayable(JSONArray list, String channelId) {
         java.util.concurrent.ExecutorService ex = Executors.newFixedThreadPool(6);
         try {
             java.util.List<java.util.concurrent.Future<Boolean>> fs = new java.util.ArrayList<>();
             for (int k = 0; k < list.length(); k++) {
                 final String vid = list.optJSONObject(k).optString("v");
-                fs.add(ex.submit(() -> embeddable(vid) && !isLocked(vid)));
+                fs.add(ex.submit(() -> !isLocked(vid) && playableHere(vid)));
             }
             JSONArray out = new JSONArray();
             for (int k = 0; k < list.length(); k++) {
@@ -652,7 +690,7 @@ public class MainActivity extends Activity {
             for (int k = 0; k < chs.length() && res.length() < 60; k++) {
                 JSONObject ch = chs.optJSONObject(k);
                 if (ch.optString("i").isEmpty() || ch.optInt("lk") == 1) continue;
-                String cached = prefs.getString("feed3_" + ch.optString("i"), null);
+                String cached = prefs.getString("feed4_" + ch.optString("i"), null);
                 if (cached == null) continue;
                 try {
                     JSONArray v = new JSONObject(withoutLocked(cached)).optJSONArray("v");
