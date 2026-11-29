@@ -55,6 +55,7 @@
   var list = qs("list");
   var queue = JSON.parse(sessionStorage.getItem("queue") || '{"v":[]}');
   var idx = +qs("i") || 0;
+  if (qs("v")) { queue = { v: [{ v: qs("v"), t: "" }], n: "" }; idx = 0; }
   var player = null, playing = false, ccOn = true, hideT = 0;
 
   function curId() {
@@ -80,7 +81,8 @@
   function next() {
     if (!player) return;
     if (list) player.nextVideo();
-    else if (idx < queue.v.length - 1) { idx++; history.replaceState(null, "", "player.html?i=" + idx); player.loadVideoById(queue.v[idx].v); }
+    else if (idx < queue.v.length - 1) { idx++; history.replaceState(null, "", "player.html?i=" + idx); attempt = 0; player.loadVideoById(queue.v[idx].v); }
+    else { history.back(); return; }
     showOv();
   }
   function prev() {
@@ -132,34 +134,69 @@
     $("tm").textContent = d ? f(c) + " / " + f(d) : "";
   }, 500);
 
-  window.onYouTubeIframeAPIReady = function () {
+  // Beberapa cara memutar dicoba berurutan sebelum video dianggap gagal.
+  var HOSTS = ["https://www.youtube-nocookie.com", "https://www.youtube.com"];
+  var attempt = 0, stallT = 0;
+  function log(m) { try { console.log("NSK_EVT " + m); } catch (e) {} }
+
+  function makePlayer(startAt) {
     var vars = { autoplay: 1, rel: 0, cc_load_policy: 1, cc_lang_pref: L, hl: L, iv_load_policy: 3, modestbranding: 1,
-      playsinline: 1, fs: 0, disablekb: 1, controls: TV ? 0 : 1, origin: location.origin };
+      playsinline: 1, fs: 0, disablekb: 1, controls: TV ? 0 : 1, origin: location.origin, enablejsapi: 1 };
     if (list) { vars.listType = "playlist"; vars.list = list; }
+    if (startAt) vars.start = Math.floor(startAt);
+    if (player) { try { player.destroy(); } catch (e) {} player = null; }
+    var old = $("p"); if (old) old.parentNode.removeChild(old);
+    document.body.insertAdjacentHTML("afterbegin", "<div id='p'></div>");
+    log("try host=" + attempt + " vid=" + curId());
     player = new YT.Player("p", {
-      host: "https://www.youtube-nocookie.com",
+      host: HOSTS[Math.min(attempt, HOSTS.length - 1)],
       videoId: list ? undefined : (queue.v[idx] || {}).v,
       playerVars: vars,
       events: {
         onReady: function (e) {
-          var f = e.target.getIframe(); f.setAttribute("tabindex", "-1"); f.setAttribute("allow", "autoplay; encrypted-media");
-          e.target.playVideo(); showOv(TV ? null : null);
+          var f = e.target.getIframe(); f.setAttribute("tabindex", "-1"); f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+          e.target.playVideo(); showOv();
+          // Kalau tidak mulai dalam 15 detik, coba cara lain.
+          clearTimeout(stallT);
+          stallT = setTimeout(function () { if (!playing) { log("stall vid=" + curId()); fail(-1); } }, 15000);
         },
         onStateChange: function (e) {
           playing = e.data === 1;
           $("pp").textContent = playing ? "⏸" : "▶";
-          if (e.data === 1) { msg(""); showOv(); var v = curId(); if (v) api.addHistory(v, title(), qs("n") || queue.n || ""); }
+          if (e.data === 1) {
+            clearTimeout(stallT); msg(""); showOv(); log("playing vid=" + curId() + " host=" + attempt);
+            var v = curId(); if (v) api.addHistory(v, title(), qs("n") || queue.n || "");
+          }
           if (e.data === 2) showOv("pp");
           if (e.data === 0 && !list) next();
         },
-        onError: function () {
-          var v = curId(); if (v) api.markLocked(v); // sembunyikan video terkunci untuk seterusnya
-          msg("😢 Video ini tidak bisa diputar.<br>Lanjut ke video berikutnya...");
-          setTimeout(function () { msg(""); next(); }, 2500);
-        }
+        onError: function (e) { log("error code=" + e.data + " vid=" + curId() + " host=" + attempt); fail(e.data); }
       }
     });
-  };
+  }
+
+  function fail(code) {
+    clearTimeout(stallT);
+    if (attempt < HOSTS.length - 1) {
+      attempt++;
+      msg("⏳ Mencoba memutar dengan cara lain...");
+      makePlayer(0);
+      return;
+    }
+    var v = curId();
+    // Hanya sembunyikan permanen bila pemilik video melarang diputar di aplikasi lain (101/150).
+    if (v && (code === 101 || code === 150)) api.markLocked(v);
+    msg("😢 Video ini tidak bisa diputar (kode " + code + ").<br>Lanjut ke video berikutnya...");
+    setTimeout(function () {
+      msg("");
+      attempt = 0;
+      if (!list && idx < queue.v.length - 1) { idx++; history.replaceState(null, "", "player.html?i=" + idx); makePlayer(0); }
+      else if (list) { makePlayer(0); try { player.nextVideo(); } catch (e) {} }
+      else history.back();
+    }, 2500);
+  }
+
+  window.onYouTubeIframeAPIReady = function () { makePlayer(0); };
 
   if (!api.online()) {
     msg("📴 Perlu internet untuk menonton video.<br>Coba menu Belajar & Main Offline 🎮");

@@ -100,6 +100,51 @@ jobs:
             screen.png
             screen-remote.png
 
+  playback-test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vidkids-apk
+          path: nschalzikids
+
+      - name: Pick one video per channel
+        working-directory: nschalzikids
+        run: python3 tools/pick_videos.py | tee vids.txt
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play videos on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: nschalzikids
+          script: |
+            adb install -r EnschaElzi-Vidkids.apk
+            bash tools/test-play.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-api${{ matrix.api }}
+          path: |
+            nschalzikids/nsk.log
+            nschalzikids/play-last.png
+
   release:
     needs: smoke-test
     runs-on: ubuntu-latest

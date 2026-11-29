@@ -186,11 +186,30 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "NSK");
         web.setWebViewClient(new Client());
-        web.setWebChromeClient(new WebChromeClient());
-        web.loadUrl(APP + "index.html");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                if (m.message() != null && m.message().startsWith("NSK_EVT")) android.util.Log.i("NSK", m.message());
+                return true;
+            }
+        });
+        web.loadUrl(APP + startPage(getIntent()));
         web.requestFocus();
 
         tts = new TextToSpeech(this, status -> ttsReady = status == TextToSpeech.SUCCESS);
+    }
+
+    /** Halaman awal; "open" dipakai uji otomatis (hanya halaman aplikasi sendiri). */
+    private static String startPage(Intent i) {
+        String o = i == null ? null : i.getStringExtra("open");
+        if (o == null || !o.matches("[a-z]+\\.html(\\?[\\w=&%.-]*)?")) return "index.html";
+        return o;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && intent.getStringExtra("open") != null) web.loadUrl(APP + startPage(intent));
     }
 
     // ------------------------------------------------------------------ data
