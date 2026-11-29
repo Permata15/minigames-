@@ -10,7 +10,7 @@ Pasang di HP/TV Android 8.0 ke atas. Di TV: unduh lewat browser di TV, atau sali
 ## Fitur
 - **Ramah remote TV**: semua menu bisa dipilih dengan tombol panah + OK, fokus terlihat jelas, muncul di menu aplikasi Android TV (banner).
 - **Pemutar video untuk remote**: OK = putar/jeda, ◀ ▶ = mundur/maju 10 detik, ▲ ▼ = tombol kontrol (sebelumnya, berikutnya, subtitle, kembali). Tombol media remote juga berfungsi.
-- **Hanya channel pilihan** yang mendidik & menghibur: Islami, Indonesia, English, Malaysia, Deutsch, 日本語. Tidak ada pencarian bebas, Shorts, komentar, atau rekomendasi acak.
+- **Hanya channel pilihan** yang mendidik & menghibur: Islami (Nussa & Rara, Riko, Omar & Hana, KABI Kisah Teladan Nabi), Indonesia, English, Malaysia (Upin & Ipin, Didi & Friends, Ejen Ali, BoBoiBoy), Deutsch, 日本語. Tidak ada pencarian bebas, Shorts, komentar, atau rekomendasi acak.
 - **Subtitle** otomatis menyala; pilih bahasanya (ID/EN/MS/DE/JA) di beranda.
 - **Tanpa iklan**: domain iklan diblokir dan data iklan dihapus dari pemutar sebelum diputar.
 - **Belajar & Main Offline** (tanpa internet): Huruf Hijaiyah, ABC, Angka 1–20, Kata 5 Bahasa, Kuis Berhitung, Doa Harian — dengan suara (TTS perangkat).

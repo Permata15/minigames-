@@ -60,15 +60,18 @@ public class MainActivity extends Activity {
 
     /** Channel bawaan: kategori, emoji, nama, handle, channelId, bahasa. */
     private static final String[][] PRESET = {
-            {"Islami", "🧕", "Nussa", "nussaofficialseries", "", "id"},
+            {"Islami", "🧕", "Nussa & Rara", "nussaofficialseries", "", "id"},
             {"Islami", "👦", "Riko The Series", "rikotheseries", "", "id"},
             {"Islami", "🌙", "Omar & Hana Indonesia", "laguanakanakislamiomarhana", "", "id"},
             {"Islami", "⭐", "Omar & Hana", "omarhanalagukanakkanakislam", "", "ms"},
+            {"Islami", "📖", "KABI - Kisah Teladan Nabi", "", "UCG1ziXB8Sk-soy8wcx1kAGA", "id"},
             {"Indonesia", "👧", "Diva The Series", "divatheseries", "UCG9eNeLwgczW2cI1X51y1fw", "id"},
             {"Indonesia", "🎵", "Little Angel Indonesia", "littleangelindonesia", "UCdrHrQf0o0TO8YDntXJ4VIQ", "id"},
             {"Indonesia", "✏️", "YuBimba", "yubimba", "", "id"},
             {"Malaysia", "👬", "Upin & Ipin", "upinipinofficialfans", "UCKsKYuXdUhHEEFORmO15DcA", "ms"},
             {"Malaysia", "🐦", "Didi & Friends", "didiandfriendsmalaysia", "UCr9QW8w8CvVAe3MSWZCAn-Q", "ms"},
+            {"Malaysia", "🕵️", "Ejen Ali", "ejenali", "UC42ZduLx6o3Nqg04kMuMCEw", "ms"},
+            {"Malaysia", "⚡", "BoBoiBoy (Monsta)", "monsta", "UCfqDvjXc2jbAzaeqlIggkkg", "ms"},
             {"English", "🔢", "Numberblocks", "numberblocks", "UCPlwvN0w4qFSP1FllALB92w", "en"},
             {"English", "🔤", "Alphablocks", "officialalphablocks", "UC_qs3c0ehDvZkbiEbOj6Drg", "en"},
             {"English", "🎶", "Super Simple Songs", "supersimplesongs", "", "en"},
@@ -142,16 +145,39 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ data
 
+    /** Naikkan angka ini setiap kali channel bawaan ditambah. */
+    private static final int PRESET_VER = 2;
+
+    private static JSONObject presetObj(String[] p) throws Exception {
+        return new JSONObject().put("c", p[0]).put("e", p[1]).put("n", p[2])
+                .put("h", p[3]).put("i", p[4]).put("l", p[5]).put("a", "");
+    }
+
     private JSONArray channels() {
         String s = prefs.getString(KEY_CH, null);
         try {
-            if (s != null) return new JSONArray(s);
-            JSONArray a = new JSONArray();
-            for (String[] p : PRESET) {
-                a.put(new JSONObject().put("c", p[0]).put("e", p[1]).put("n", p[2])
-                        .put("h", p[3]).put("i", p[4]).put("l", p[5]).put("a", ""));
+            if (s == null) {
+                JSONArray a = new JSONArray();
+                for (String[] p : PRESET) a.put(presetObj(p));
+                saveChannels(a);
+                prefs.edit().putInt("preset_ver", PRESET_VER).apply();
+                return a;
             }
-            saveChannels(a);
+            JSONArray a = new JSONArray(s);
+            if (prefs.getInt("preset_ver", 1) < PRESET_VER) {
+                // Tambahkan channel bawaan baru ke daftar yang sudah ada.
+                for (String[] p : PRESET) {
+                    boolean has = false;
+                    for (int k = 0; k < a.length() && !has; k++) {
+                        JSONObject o = a.optJSONObject(k);
+                        has = (!p[3].isEmpty() && p[3].equals(o.optString("h")))
+                                || (!p[4].isEmpty() && p[4].equals(o.optString("i")));
+                    }
+                    if (!has) a.put(presetObj(p));
+                }
+                saveChannels(a);
+                prefs.edit().putInt("preset_ver", PRESET_VER).apply();
+            }
             return a;
         } catch (Exception e) {
             return new JSONArray();
