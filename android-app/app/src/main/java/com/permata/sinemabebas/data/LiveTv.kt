@@ -50,7 +50,7 @@ object LiveTv {
                         name = name.ifEmpty { "Saluran" },
                         url = line,
                         logo = attrs["tvg-logo"].orEmpty(),
-                        group = attrs["group-title"].orEmpty().replace(';', ' • '),
+                        group = attrs["group-title"].orEmpty().replace(";", " • "),
                     )
                     info = null
                 }
