@@ -23,11 +23,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            nschalzikids/**/*.gradle
+            nschalzikids/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          # Coba ulang bila server Maven sedang membatasi unduhan (HTTP 429).
+          for i in 1 2 3 4; do
+            ./gradlew --no-daemon assembleRelease && break
+            if [ "$i" = 4 ]; then exit 1; fi
+            echo "Build gagal (percobaan $i), coba lagi dalam $((i*45)) detik..."; sleep $((i*45))
+          done
           cp app/build/outputs/apk/release/app-release.apk EnschaElzi-Vidkids.apk
           ls -la EnschaElzi-Vidkids.apk
 
