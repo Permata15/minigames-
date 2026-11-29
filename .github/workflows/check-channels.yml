@@ -1,0 +1,23 @@
+name: Check Vidkids channels & free videos
+
+on:
+  push:
+    paths:
+      - 'nschalzikids/tools/**'
+      - 'nschalzikids/app/src/main/java/**'
+      - '.github/workflows/check-channels.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nschalzikids
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check channels and find downloadable videos
+        run: python3 tools/check.py
