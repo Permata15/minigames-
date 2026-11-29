@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Hosts the Lembar Gulir web app (assets/index.html) in a WebView and adds what a
+ * Hosts the tikboklhy web app (assets/index.html) in a WebView and adds what a
  * WebView lacks: a file picker for uploads, the device's text-to-speech engine
  * (exposed to the page as a speechSynthesis replacement), shared text from other
  * apps, and an "Artinya?" entry in the system text-selection menu.

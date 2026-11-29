@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}[hidden]{display:none!important}</style>
-<title>Lembar Gulir</title>
+<title>tikboklhy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -340,7 +340,7 @@ main { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 <body>
 <div id="app" data-paper="auto">
   <header class="topbar">
-    <div class="brand"><i></i><span>Lembar Gulir</span></div>
+    <div class="brand"><i></i><span>tikboklhy</span></div>
     <nav class="tabs" role="tablist" aria-label="Mode baca">
       <button class="tab" role="tab" id="tabFeed" aria-selected="true">Untukmu</button>
       <button class="tab" role="tab" id="tabRead" aria-selected="false">Sedang Dibaca</button>
@@ -2290,7 +2290,7 @@ function handleFromAndroid(raw) {
   if (!d || !d.text) return;
   if (d.type === 'word') { openDict(d.text.slice(0, 200), '', null); return; }
   const text = String(d.text);
-  if (/^\s*https?:\/\/\S+\s*$/.test(text)) { toast('Yang dibagikan hanya tautan. Salin teks artikelnya, lalu bagikan teksnya ke Lembar Gulir.'); return; }
+  if (/^\s*https?:\/\/\S+\s*$/.test(text)) { toast('Yang dibagikan hanya tautan. Salin teks artikelnya, lalu bagikan teksnya ke tikboklhy.'); return; }
   openUpload();
   const t = $('#pText'), ti = $('#pTitle');
   if (t) t.value = text;

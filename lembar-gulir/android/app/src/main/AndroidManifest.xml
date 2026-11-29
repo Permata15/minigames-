@@ -14,7 +14,7 @@
     </queries>
 
     <application
-        android:label="Lembar Gulir"
+        android:label="tikboklhy"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:theme="@style/AppTheme"
@@ -34,14 +34,14 @@
             </intent-filter>
 
             <!-- Share an article's text from a browser into the app as a new book -->
-            <intent-filter android:label="Baca di Lembar Gulir">
+            <intent-filter android:label="Baca di tikboklhy">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
             <!-- "Artinya?" in the text-selection menu of any app -->
-            <intent-filter android:label="Artinya? (Lembar Gulir)">
+            <intent-filter android:label="Artinya? (tikboklhy)">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />

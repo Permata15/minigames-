@@ -1,4 +1,4 @@
-name: Build Lembar Gulir APK
+name: Build tikboklhy APK
 
 on:
   push:
@@ -36,20 +36,20 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp lembar-gulir/android/app/build/outputs/apk/release/app-release.apk LembarGulir-v1.0.${{ github.run_number }}.apk
+        run: cp lembar-gulir/android/app/build/outputs/apk/release/app-release.apk tikboklhy-v1.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LembarGulir-apk
-          path: LembarGulir-v1.0.${{ github.run_number }}.apk
+          name: tikboklhy-apk
+          path: tikboklhy-v1.0.${{ github.run_number }}.apk
 
       - name: Publish as a release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: lembar-gulir-v1.0.${{ github.run_number }}
-          name: Lembar Gulir v1.0.${{ github.run_number }}
+          tag_name: tikboklhy-v1.0.${{ github.run_number }}
+          name: tikboklhy v1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
-          files: LembarGulir-v1.0.${{ github.run_number }}.apk
+          files: tikboklhy-v1.0.${{ github.run_number }}.apk
           body: |
-            APK Android untuk Lembar Gulir. Unduh file .apk di bawah, buka di HP, lalu izinkan pemasangan dari sumber ini.
+            APK Android untuk tikboklhy. Unduh file .apk di bawah, buka di HP, lalu izinkan pemasangan dari sumber ini.
