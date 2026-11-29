@@ -1,6 +1,6 @@
 {
-  "appId": "com.livevoice.ai",
-  "appName": "LiveVoice AI",
+  "appId": "com.herrlhy.voice",
+  "appName": "Herrlhyvoice",
   "webDir": "www",
   "backgroundColor": "#070b16",
   "android": {

@@ -1,4 +1,4 @@
-/* LiveVoice AI v2 — teman ngobrol suara, penerjemah dua arah & teleprompter.
+/* Herrlhyvoice v3 — teman ngobrol suara, penerjemah dua arah & penulis ulang percakapan.
  * Tanpa framework/CDN supaya ringan, cepat, dan bisa jalan offline (kecuali panggilan AI/terjemahan).
  * Di APK (Capacitor) memakai pengenal suara & TTS native Android; di browser memakai Web Speech API.
  */
@@ -43,7 +43,7 @@ async function copyText(text) {
 const DEFAULTS = {
   v: 4, provider: 'free', apiKey: '', model: 'gemini-2.5-flash', engine: 'device', handsfree: true, search: false,
   silenceMs: 1000, name: 'Nara', style: 'friend', rate: 1.05, pitch: 1.0, ttsOn: true, talkLang: 'auto',
-  trA: 'id', trB: 'en', prLang: 'id', prFont: 28,
+  trA: 'id', trB: 'en', rwLang: 'auto',
 };
 const SAVED = store('settings') || {};
 const S = Object.assign({}, DEFAULTS, SAVED);
@@ -556,87 +556,101 @@ const Gemini = {
 
 /* ============================== AI gratis tanpa API key ============================== */
 const FreeAI = {
-  // endpoint OpenAI-compatible yang tidak butuh API key (dibatasi 1 permintaan sekaligus per IP)
-  URL: 'https://text.pollinations.ai/openai',
-  MODELS: ['openai'], // tier anonim: gpt-oss-20b
-  working: store('freeModel') || null,
+  // Beberapa server AI gratis tanpa API key (OpenAI-compatible). Bila satu minta antre / sibuk,
+  // langsung pindah ke server berikutnya → tidak ada jeda menunggu.
+  PROVIDERS: [
+    { id: 'pollinations', url: 'https://text.pollinations.ai/openai', model: 'openai', extra: { private: true, referrer: 'herrlhyvoice' } },
+    { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'default', extra: {} },
+  ],
+  working: store('freeProvider') || null,
+  blocked: {}, // id → waktu boleh dicoba lagi
 
-  async stream({ system, history, userText, onText, signal }) {
+  order() {
+    const now = Date.now();
+    const list = [...this.PROVIDERS].sort((a, b) => (b.id === this.working) - (a.id === this.working));
+    return list.filter((p) => !(this.blocked[p.id] > now));
+  },
+
+  async stream({ system, history = [], userText, onText, signal }) {
     const messages = [];
     if (system) messages.push({ role: 'system', content: system });
     for (const h of history) messages.push({ role: h.role === 'model' ? 'assistant' : 'user', content: h.text });
     messages.push({ role: 'user', content: userText });
-    const models = [...new Set([this.working, ...this.MODELS].filter(Boolean))];
-    let lastErr;
-    for (let attempt = 0; attempt < models.length + 2; attempt++) {
-      const model = models[Math.min(attempt, models.length - 1)];
-      try {
-        const r = await this._once(model, messages, onText, signal);
-        if (this.working !== model) { this.working = model; store('freeModel', model); }
-        return r;
-      } catch (e) {
-        if (e.name === 'AbortError' || e.started) throw e;
-        lastErr = e;
-        // batas pengguna anonim (402/429 + Retry-After) → tunggu sesuai arahan server lalu coba lagi
-        let wait = e.retryAfter ? Math.min(45, e.retryAfter) * 1000 : (e.status >= 500 || !e.status ? 1500 : 4000);
-        if (e.status === 402 || e.status === 429) {
-          const until = Date.now() + wait;
-          const tick = () => { const left = Math.ceil((until - Date.now()) / 1000); if (left > 0) { setStatus('thinking', `Server gratis antre… ${left} dtk`); } };
-          tick(); const iv = setInterval(tick, 1000);
-          try { await abortableSleep(wait, signal); } finally { clearInterval(iv); }
-        } else await abortableSleep(wait, signal);
-      }
-    }
-    const err = new Error(!navigator.onLine ? 'Tidak ada koneksi internet.'
-      : 'Server AI gratis sedang sibuk. Coba lagi beberapa detik lagi.' + (lastErr && lastErr.message ? ` (${lastErr.message.slice(0, 80)})` : ''));
-    throw err;
-  },
 
-  async _once(model, messages, onText, signal) {
-    const res = await fetch(this.URL, {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json' },
-      // non-stream lebih cepat & stabil untuk tier anonim
-      body: JSON.stringify({ model, messages, stream: false, private: true, referrer: 'livevoice-ai' }),
-    });
-    if (!res.ok) {
-      const ra = parseFloat(res.headers.get('retry-after') || '');
-      let msg = `HTTP ${res.status}`;
-      try { const t = await res.text(); msg = (JSON.parse(t).error || {}).message || JSON.parse(t).error || t.slice(0, 120); } catch {}
-      const e = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg)); e.status = res.status; e.retryAfter = ra > 0 ? ra : 0; throw e;
-    }
-    const ctype = res.headers.get('content-type') || '';
-    let full = '', started = false;
-    try {
-      if (!ctype.includes('event-stream')) {
-        // server mengirim jawaban utuh (bukan stream)
-        const t = await res.text();
-        let text = t;
-        try { const j = JSON.parse(t); text = j.choices[0].message.content; } catch {}
-        full = text || ''; started = true; onText && onText(full);
-        return { text: full, sources: [] };
+    let lastErr;
+    for (let round = 0; round < 3; round++) {
+      let list = this.order();
+      if (!list.length) {
+        // semua server sedang membatasi → tunggu yang paling cepat bebas (hitung mundur ditampilkan)
+        const soonest = Math.min(...Object.values(this.blocked));
+        const wait = Math.max(500, Math.min(45000, soonest - Date.now()));
+        const until = Date.now() + wait;
+        const tick = () => { const left = Math.ceil((until - Date.now()) / 1000); if (left > 0) setStatus('thinking', `Server gratis penuh, lanjut ${left} dtk…`); };
+        tick(); const iv = setInterval(tick, 1000);
+        try { await abortableSleep(wait, signal); } finally { clearInterval(iv); }
+        this.blocked = {};
+        list = this.order();
       }
-      const reader = res.body.getReader(), dec = new TextDecoder();
-      let buf = '';
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-          if (!line.startsWith('data:')) continue;
-          const data = line.slice(5).trim();
-          if (data === '[DONE]') continue;
-          let j; try { j = JSON.parse(data); } catch { continue; }
-          const d = j.choices && j.choices[0] && (j.choices[0].delta || j.choices[0].message);
-          const t = d && d.content;
-          if (t) { full += t; started = true; onText && onText(t); }
+      for (const p of list) {
+        try {
+          const r = await this._once(p, messages, onText, signal);
+          if (this.working !== p.id) { this.working = p.id; store('freeProvider', p.id); }
+          return r;
+        } catch (e) {
+          if (e.name === 'AbortError' || e.started) throw e;
+          lastErr = e;
+          const ra = e.retryAfter ? e.retryAfter * 1000 : 0;
+          if (e.status === 402 || e.status === 429) this.blocked[p.id] = Date.now() + Math.min(ra || 30000, 3600e3);
+          else this.blocked[p.id] = Date.now() + 8000; // error lain / jaringan: istirahatkan sebentar
+          if (this.working === p.id) { this.working = null; store('freeProvider', null); }
         }
       }
-    } catch (e) { e.started = started; throw e; }
-    if (!full.trim()) { const e = new Error('Jawaban kosong'); e.status = 0; throw e; }
-    return { text: full, sources: [] };
+    }
+    throw new Error(!navigator.onLine ? 'Tidak ada koneksi internet.'
+      : 'Server AI gratis sedang sibuk. Coba lagi sebentar ya.' + (lastErr && lastErr.message ? ` (${String(lastErr.message).slice(0, 80)})` : ''));
+  },
+
+  async _once(p, messages, onText, signal) {
+    // batas waktu per server supaya tidak menggantung: pindah server bila > 25 dtk
+    const ctl = new AbortController();
+    const onAbort = () => ctl.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    let res;
+    try {
+      res = await fetch(p.url, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        // seed acak: cegah jawaban cache untuk pertanyaan yang sama
+        body: JSON.stringify(Object.assign({ model: p.model, messages, stream: false, seed: Math.floor(Math.random() * 1e9) }, p.extra)),
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      if (signal && signal.aborted) { const a = new Error('aborted'); a.name = 'AbortError'; throw a; }
+      const err = new Error(e.name === 'AbortError' ? 'timeout' : (e.message || 'network')); err.status = 0; throw err;
+    }
+    try {
+      if (!res.ok) {
+        const ra = parseFloat(res.headers.get('retry-after') || '');
+        let msg = `HTTP ${res.status}`;
+        try { const t = await res.text(); try { const j = JSON.parse(t); msg = (j.error && (j.error.message || j.error)) || msg; } catch { msg = t.slice(0, 120) || msg; } } catch {}
+        const e = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg)); e.status = res.status; e.retryAfter = ra > 0 ? ra : 0; throw e;
+      }
+      const t = await res.text();
+      let text = t;
+      try { const j = JSON.parse(t); const m = j.choices[0].message; text = m.content || ''; } catch {}
+      text = String(text || '').trim();
+      if (!text) { const e = new Error('Jawaban kosong'); e.status = 0; throw e; }
+      onText && onText(text);
+      return { text, sources: [] };
+    } catch (e) {
+      if (e.status !== undefined) throw e;
+      if (signal && signal.aborted) { const a = new Error('aborted'); a.name = 'AbortError'; throw a; }
+      const err = new Error('timeout'); err.status = 0; throw err;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
   },
 };
 
@@ -1022,130 +1036,268 @@ const Tr = {
   clear() { this.log = []; $('#tr-msgs').innerHTML = ''; $('#tr-empty').classList.remove('hidden'); },
 };
 
-/* ============================== PROMPTER ============================== */
-const TEMPLATES = {
-  id: 'Selamat pagi semuanya. Terima kasih atas kehadiran Bapak dan Ibu sekalian. Hari ini saya akan memaparkan strategi pertumbuhan perusahaan kita untuk tahun depan. Ada tiga hal utama yang akan kita bahas, yaitu inovasi produk, perluasan pasar, dan peningkatan kualitas layanan pelanggan.',
-  en: 'Good morning everyone. Imagine a world where language is never a barrier. Our app lets anyone talk to anyone, instantly, in their own language. We already have ten thousand active users, and we are growing twenty percent every month. Today, we are raising our seed round to bring this experience to the world.',
-  ja: 'はじめまして。私の名前はアンディです。インドネシアから来ました。日本の文化がとても好きです。どうぞよろしくお願いします。',
-  ko: '안녕하세요. 제 이름은 안디입니다. 저는 인도네시아에서 왔습니다. 오늘 발표를 시작하겠습니다. 감사합니다.',
-  ar: 'السلام عليكم ورحمة الله وبركاته. أهلا وسهلا بكم جميعا. يسعدني أن أكون معكم اليوم. شكرا لكم.',
-};
+/* ============================== TULIS ULANG (rewrite, simpulkan, terjemah, tanya jawab) ============================== */
+/** Satu pintu untuk meminta jawaban AI (Gemini bila dipilih & ada key, selain itu AI gratis). */
+async function askAI({ system, history = [], userText, onText, signal }) {
+  if (AI.useGemini()) {
+    const contents = history.map((h) => ({ role: h.role === 'model' ? 'model' : 'user', parts: [{ text: h.text }] }));
+    contents.push({ role: 'user', parts: [{ text: userText }] });
+    return Gemini.stream({ contents, system, onText, signal, useSearch: false, temperature: 0.5, maxTokens: 2048 });
+  }
+  return FreeAI.stream({ system, history, userText, onText, signal });
+}
 
-const Pr = {
-  text: store('prText') || TEMPLATES.id, tokens: [], idx: 0, active: false, cap: null, consumed: 0,
+const Rw = {
+  log: store('rwLog') || [], // [{role:'user'|'model', text, kind}]
+  busy: false, dictating: false, dcap: null, abort: null,
 
-  init() {
-    $('#pr-lang').innerHTML = LANGS.map((l) => `<option value="${l.tr}">${l.flag} ${l.name}</option>`).join('');
-    $('#pr-lang').value = S.prLang;
+  get src() { return $('#rw-src').value.trim(); },
+  setSrc(t) { $('#rw-src').value = t; this.count(); store('rwSrc', t); },
+  count() { const n = (this.src.match(/\S+/g) || []).length; $('#rw-count').textContent = n + ' kata'; },
+
+  outLang() {
+    const v = S.rwLang || 'auto';
+    if (v === 'auto') return 'the SAME language as the source text (detect it automatically; if mixed, use the dominant one)';
+    const l = langByTr(v); return `${l.name.replace(/^\S+\s/, '')} (${l.code})`;
+  },
+
+  system(task) {
+    const tasks = {
+      rewrite: 'Rewrite the text or conversation into clear, natural, well-structured writing. Fix grammar and spelling, remove filler words, repetitions and false starts, keep every important meaning. If it is a dialogue, keep it as a dialogue with clear speaker labels.',
+      summary: 'Summarize the text or conversation: start with a one-sentence gist, then 3-6 short key points (each line starting with "- "), then a one-line conclusion starting with "Kesimpulan:" translated into the output language.',
+      notes: 'Extract the important points from the conversation: key facts, decisions made, and action items (who does what, by when if mentioned). Use short lines starting with "- ", grouped under short headings.',
+      qa: 'Help the user with the source text: answer their question, or if they are answering one of your earlier questions or asking for a change, produce the improved version. Use the source text as context; if the answer is not in the text, use general knowledge and say so. You cannot browse the internet; for recent facts say your info might be outdated.',
+    };
+    return [
+      `You are the writing assistant inside the Herrlhyvoice app: an expert multilingual editor, summarizer and translator.`,
+      `TASK: ${tasks[task]}`,
+      task === 'qa'
+        ? 'LANGUAGE: reply in the language the user writes their question in (detect automatically).'
+        : `LANGUAGE: write the result in ${this.outLang()}.`,
+      'FORMAT: plain text only (no markdown symbols like ** or #). Simple lines starting with "- " are fine.',
+      'FOLLOW-UP (mandatory): after the result, add ONE final line that starts with [[Q]] followed by 2-3 short, friendly questions you ask the user to make the result better or to continue smoothly (e.g. preferred tone, missing details, what to do next), separated by " | ", in the same language as your reply.',
+    ].join('\n');
+  },
+
+  bind() {
+    const sel = $('#rw-lang');
+    sel.innerHTML = '<option value="auto">✨ Otomatis (ikut bahasa teks)</option>' + LANGS.map((l) => `<option value="${l.tr}">${l.flag} ${l.name}</option>`).join('');
+    sel.value = S.rwLang || 'auto';
+    sel.onchange = () => { S.rwLang = sel.value; saveSettings(); };
+    $('#rw-src').value = store('rwSrc') || '';
+    $('#rw-src').oninput = () => { this.count(); store('rwSrc', $('#rw-src').value); };
+    this.count();
+    $('#rw-from-talk').onclick = () => {
+      if (!Talk.history.length) return toast('Belum ada obrolan di tab Ngobrol');
+      this.setSrc(Talk.history.map((h) => `${h.role === 'user' ? 'Aku' : (S.name || 'Nara')}: ${h.text}`).join('\n'));
+      toast('Obrolan dimasukkan');
+    };
+    $('#rw-from-tr').onclick = () => { const t = Tr.transcript(); if (!t) return toast('Belum ada terjemahan'); this.setSrc(t); toast('Terjemahan dimasukkan'); };
+    $('#rw-paste').onclick = async () => {
+      try { const t = await navigator.clipboard.readText(); if (t) this.setSrc((this.src ? this.src + '\n' : '') + t); else toast('Clipboard kosong'); }
+      catch { toast('Tekan lama kolom teks lalu pilih Tempel'); $('#rw-src').focus(); }
+    };
+    $('#rw-dictate').onclick = () => (this.dictating ? this.stopDictate() : this.dictate());
+    $$('#view-rewrite .act').forEach((b) => (b.onclick = () => this.run(b.dataset.act)));
+    $('#rw-form').onsubmit = (e) => { e.preventDefault(); const i = $('#rw-input'); const v = i.value.trim(); if (!v) return; i.value = ''; this.ask(v); };
+    $('#rw-ask-mic').onclick = () => this.askByVoice();
     this.render();
   },
 
-  get lang() { return langByTr(S.prLang); },
-
-  norm(w) { return w.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]/gu, ''); },
-
-  split(text) {
-    // bahasa tanpa spasi (Jepang/Mandarin/Thai) dipecah per karakter
-    if (this.lang.cjk) return [...text].map((ch) => ({ raw: ch, n: this.norm(ch) }));
-    return text.split(/(\s+)/).map((w) => ({ raw: w, n: this.norm(w) }));
+  sttLang() {
+    const v = S.rwLang && S.rwLang !== 'auto' ? langByTr(S.rwLang).code : null;
+    return v || (S.talkLang !== 'auto' ? S.talkLang : (Talk.lastLang || deviceLang));
   },
 
-  render() {
-    const view = $('#pr-view');
-    view.classList.toggle('rtl', !!this.lang.rtl);
-    view.style.fontSize = S.prFont + 'px';
-    $('#pr-font').textContent = S.prFont;
-    const parts = this.split(this.text);
-    this.tokens = [];
-    view.innerHTML = parts.map((p) => {
-      if (!p.n) return esc(p.raw).replace(/\n/g, '<br>');
-      const i = this.tokens.length; this.tokens.push(p.n);
-      return `<span class="w" data-i="${i}">${esc(p.raw)}</span>`;
-    }).join('');
-    this.idx = Math.min(this.idx, this.tokens.length);
-    this.paint();
-  },
-
-  paint() {
-    const ws = $$('#pr-view .w');
-    ws.forEach((w, i) => { w.classList.toggle('spoken', i < this.idx); w.classList.toggle('current', i === this.idx); });
-    const n = this.tokens.length;
-    const pct = n ? Math.round((this.idx / n) * 100) : 0;
-    $('#pr-progress').textContent = pct + '%';
-    $('#pr-count').textContent = `${this.idx} / ${n}`;
-    $('#pr-bar').style.width = pct + '%';
-    const cur = ws[this.idx];
-    if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    if (n && this.idx >= n && this.active) { this.stop(); toast('🎉 Naskah selesai dibaca!'); }
-  },
-
-  similar(a, b) {
-    if (a === b) return true;
-    if (a.length < 4 || b.length < 4) return false;
-    if (a.startsWith(b) || b.startsWith(a)) return true;
-    // jarak Levenshtein ≤ 1 untuk toleransi salah dengar
-    if (Math.abs(a.length - b.length) > 1) return false;
-    let i = 0, j = 0, diff = 0;
-    while (i < a.length && j < b.length) {
-      if (a[i] === b[j]) { i++; j++; continue; }
-      if (++diff > 1) return false;
-      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
-    }
-    return diff + (a.length - i) + (b.length - j) <= 1;
-  },
-
-  onHeard(text) {
-    const heard = this.split(text).map((p) => p.n).filter(Boolean);
-    const window = this.lang.cjk ? 12 : 6;
-    for (let k = this.consumed; k < heard.length; k++) {
-      for (let j = this.idx; j < Math.min(this.tokens.length, this.idx + window); j++) {
-        if (this.similar(heard[k], this.tokens[j])) { this.idx = j + 1; break; }
-      }
-    }
-    this.consumed = heard.length;
-    this.paint();
-  },
-
-  async toggle() {
+  async dictate() {
     unlockAudio();
-    if (this.active) return this.stop();
-    if (!DeviceSTT.available) return toast('Pengenal suara tidak tersedia di perangkat/browser ini');
+    if (!DeviceSTT.available) return toast('Pengenal suara tidak tersedia di perangkat ini');
     TTS.stop();
-    this.active = true;
-    $('#pr-mic').classList.add('active'); $('#pr-mic-label').textContent = 'Berhenti';
-    setStatus('listening', 'Mengikuti suaramu…');
-    while (this.active) {
-      this.consumed = 0;
-      this.cap = DeviceSTT.listen({ lang: this.lang.code, silenceMs: 2500, onPartial: (t) => this.onHeard(t) });
-      const finalText = await this.cap.promise;
-      if (finalText) this.onHeard(finalText);
-      await sleep(60);
+    this.dictating = true;
+    $('#rw-dictate').classList.add('rec'); $('#rw-dictate-label').textContent = 'Stop dikte';
+    setStatus('listening', 'Mendikte…');
+    const ta = $('#rw-src');
+    while (this.dictating) {
+      const base = ta.value.replace(/\s+$/, '');
+      this.dcap = DeviceSTT.listen({ lang: this.sttLang(), silenceMs: 2000, onPartial: (t) => { ta.value = (base ? base + ' ' : '') + t; this.count(); ta.scrollTop = ta.scrollHeight; } });
+      const t = await this.dcap.promise;
+      ta.value = (base ? base + ' ' : '') + (t || '');
+      ta.value = ta.value.replace(/\s+$/, '');
+      this.count(); store('rwSrc', ta.value);
+      await sleep(50);
     }
   },
 
-  stop() {
-    this.active = false;
-    if (this.cap) this.cap.stop();
-    $('#pr-mic').classList.remove('active'); $('#pr-mic-label').textContent = 'Mulai Latihan';
+  stopDictate() {
+    this.dictating = false;
+    if (this.dcap) this.dcap.stop();
+    $('#rw-dictate').classList.remove('rec'); $('#rw-dictate-label').textContent = 'Dikte';
     setStatus('idle');
   },
 
-  setText(t) { this.text = t; store('prText', t); this.idx = 0; this.render(); },
-
-  async translateTo() {
-    try {
-      toast('Menerjemahkan naskah…');
-      const r = await translate(this.text, S.prLang);
-      this.setText(r.text);
-      toast('Naskah diterjemahkan ke ' + this.lang.name);
-    } catch (e) { toast(e.message); }
-  },
-
-  listen() {
+  async askByVoice() {
     unlockAudio();
-    if (TTS.busy) return TTS.stop();
-    new SentenceStream((s) => TTS.speak(s, this.lang.code)).push(this.text + '\n');
+    if (!DeviceSTT.available) return toast('Pengenal suara tidak tersedia di perangkat ini');
+    const btn = $('#rw-ask-mic');
+    if (this.qcap) { this.qcap.stop(); return; }
+    TTS.stop();
+    btn.classList.add('rec'); setStatus('listening', 'Bicara pertanyaanmu…');
+    const input = $('#rw-input');
+    this.qcap = DeviceSTT.listen({ lang: this.sttLang(), silenceMs: S.silenceMs, onPartial: (t) => { input.value = t; } });
+    const t = await this.qcap.promise;
+    this.qcap = null; btn.classList.remove('rec'); setStatus('idle');
+    input.value = '';
+    if (t) this.ask(t, true);
   },
+
+  setBusy(b) {
+    this.busy = b;
+    $$('#view-rewrite .act').forEach((x) => (x.disabled = b));
+  },
+
+  /** Pisahkan hasil dan baris pertanyaan lanjutan [[Q]]. */
+  split(text) {
+    const i = text.lastIndexOf('[[Q]]');
+    if (i < 0) return { body: text.trim(), qs: [] };
+    const qs = text.slice(i + 5).split('|').map((q) => q.replace(/^[\s\-•]+|\s+$/g, '')).filter((q) => q.length > 2).slice(0, 3);
+    return { body: text.slice(0, i).trim(), qs };
+  },
+
+  bubbleFor(entry) {
+    const box = $('#rw-msgs');
+    if (entry.role === 'user') {
+      return bubble(box, 'me', `<div class="meta">${esc(entry.label || 'Kamu')}</div><div class="out">${esc(entry.text)}</div>`);
+    }
+    const { body, qs } = this.split(entry.text);
+    const el = bubble(box, 'ai', `<div class="meta">${esc(entry.label || 'Hasil')}</div><div class="out"></div>`);
+    el.querySelector('.out').textContent = body;
+    this.decorate(el, body, qs);
+    return el;
+  },
+
+  decorate(el, body, qs) {
+    if (qs && qs.length) {
+      const q = document.createElement('div'); q.className = 'qchips';
+      q.innerHTML = '<span class="qlabel">Biar makin pas, aku mau tanya:</span>' + qs.map((x) => `<button type="button">${esc(x)}</button>`).join('');
+      q.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const input = $('#rw-input'); input.value = ''; input.placeholder = b.textContent; input.focus();
+        input.dataset.q = b.textContent;
+      };
+      el.appendChild(q);
+    }
+    const tools = document.createElement('div'); tools.className = 'tools';
+    tools.innerHTML = '<button data-a="copy">Salin</button><button data-a="speak">🔊 Dengarkan</button><button data-a="use">Jadikan sumber</button>';
+    tools.onclick = (e) => {
+      const a = e.target.dataset.a;
+      if (a === 'copy') copyText(body);
+      if (a === 'speak') { unlockAudio(); TTS.stop(); const lang = guessLang(body) || (S.rwLang && S.rwLang !== 'auto' ? langByTr(S.rwLang).code : this.sttLang()); new SentenceStream((x) => TTS.speak(x, lang)).push(body + '\n'); }
+      if (a === 'use') { this.setSrc(body); $('#rw-scroll').scrollTop = 0; toast('Dijadikan teks sumber'); }
+    };
+    el.appendChild(tools);
+  },
+
+  push(entry) { this.log.push(entry); this.log = this.log.slice(-30); store('rwLog', this.log); },
+
+  render() {
+    $('#rw-msgs').innerHTML = '';
+    this.log.forEach((e) => this.bubbleFor(e));
+  },
+
+  async run(act) {
+    unlockAudio();
+    if (this.dictating) this.stopDictate();
+    const src = this.src;
+    if (!src) { toast('Isi dulu teks sumbernya'); $('#rw-src').focus(); return; }
+    if (this.busy) return;
+    const labels = { rewrite: '✍️ Tulis ulang', summary: '📝 Kesimpulan', translate: '🌐 Terjemahan', notes: '📋 Poin penting' };
+    if (act === 'translate') return this.translate(src);
+    await this.generate({ kind: act, label: labels[act], userText: `SOURCE TEXT:\n"""\n${src}\n"""` });
+  },
+
+  async translate(src) {
+    // terjemahan memakai mesin terjemah langsung → instan, tanpa antre AI
+    this.setBusy(true);
+    const el = bubble($('#rw-msgs'), 'ai', '<div class="meta">🌐 Terjemahan</div><div class="out"><span class="typing"><i></i><i></i><i></i></span></div>');
+    scrollDown($('#rw-scroll'));
+    try {
+      let tl = S.rwLang && S.rwLang !== 'auto' ? S.rwLang : null;
+      if (!tl) {
+        // otomatis: ke bahasa HP, atau ke Inggris bila teks sudah berbahasa HP
+        const dev = deviceLang.split('-')[0] === 'jv' || deviceLang.split('-')[0] === 'su' ? 'id' : langByAny(deviceLang)?.tr || 'id';
+        const probe = await translate(src, dev);
+        tl = (probe.detected || '').split('-')[0] === dev.split('-')[0] ? (dev === 'en' ? 'id' : 'en') : dev;
+        if (tl === dev) { this.finishTranslate(el, probe.text, langByTr(tl)); return; }
+      }
+      const r = await translate(src, tl);
+      this.finishTranslate(el, r.text, langByTr(tl));
+    } catch (e) { el.querySelector('.out').textContent = '⚠ ' + e.message; }
+    finally { this.setBusy(false); }
+  },
+
+  finishTranslate(el, text, lang) {
+    el.querySelector('.meta').textContent = `🌐 Terjemahan → ${lang.name}`;
+    el.querySelector('.out').textContent = text;
+    this.decorate(el, text, []);
+    this.push({ role: 'model', text, label: `🌐 Terjemahan → ${lang.name}`, kind: 'translate' });
+    scrollDown($('#rw-scroll'));
+  },
+
+  async ask(question, spoken = false) {
+    unlockAudio();
+    const input = $('#rw-input');
+    const answeringQ = input.dataset.q; delete input.dataset.q; input.placeholder = 'Tanya apa saja / jawab pertanyaanku…';
+    const q = answeringQ ? `(Menjawab pertanyaanmu "${answeringQ}") ${question}` : question;
+    this.push({ role: 'user', text: question, label: answeringQ ? `Kamu → ${answeringQ}` : 'Kamu' });
+    this.bubbleFor(this.log[this.log.length - 1]);
+    const src = this.src;
+    const ctx = src ? `SOURCE TEXT:\n"""\n${src.slice(0, 12000)}\n"""\n\n` : '';
+    await this.generate({ kind: 'qa', label: '💬 Jawaban', userText: `${ctx}USER: ${q}`, speak: spoken, history: true });
+  },
+
+  async generate({ kind, label, userText, speak = false, history = false }) {
+    if (this.busy) { this.abort && this.abort.abort(); }
+    this.setBusy(true);
+    const el = bubble($('#rw-msgs'), 'ai', `<div class="meta">${esc(label)}</div><div class="out"><span class="typing"><i></i><i></i><i></i></span></div>`);
+    const out = el.querySelector('.out');
+    scrollDown($('#rw-scroll'));
+    setStatus('thinking', 'Menulis…');
+    let full = '';
+    const spk = speak && S.ttsOn ? new SentenceStream((x) => TTS.speak(x, guessLang(x) || this.sttLang())) : null;
+    this.abort = new AbortController();
+    try {
+      // riwayat tanya-jawab singkat supaya AI ingat pertanyaan & hasil sebelumnya
+      const hist = history ? this.log.slice(-7, -1).map((e) => ({ role: e.role, text: e.text.slice(0, 2500) })) : [];
+      await askAI({
+        system: this.system(kind), history: hist, userText, signal: this.abort.signal,
+        onText: (d) => {
+          full += d;
+          const vis = full.split('[[Q]]')[0];
+          out.textContent = vis.replace(/^\s+/, '');
+          if (spk) spk.push(d.split('[[Q]]')[0]);
+          scrollDown($('#rw-scroll'));
+        },
+      });
+      if (spk) spk.flush();
+      const { body, qs } = this.split(full);
+      out.textContent = body || '…';
+      this.decorate(el, body, qs);
+      this.push({ role: 'model', text: full.trim(), label, kind });
+      if (speak && S.ttsOn) { setStatus('speaking'); await TTS.idle(); }
+    } catch (e) {
+      if (e.name === 'AbortError') { el.remove(); return; }
+      out.textContent = '⚠ ' + (e.message === 'NO_KEY' ? 'API key Gemini kosong. Pilih AI gratis di Setelan.' : e.message);
+    } finally {
+      this.setBusy(false); this.abort = null; setStatus('idle');
+      scrollDown($('#rw-scroll'));
+    }
+  },
+
+  transcript() {
+    return [this.src && `SUMBER:\n${this.src}`, ...this.log.map((e) => `${e.label || (e.role === 'user' ? 'Kamu' : 'Hasil')}:\n${this.split(e.text).body}`)].filter(Boolean).join('\n\n');
+  },
+
+  clear() { this.log = []; store('rwLog', []); this.render(); this.setSrc(''); },
 };
 
 /* ============================== Navigasi & UI ============================== */
@@ -1154,9 +1306,9 @@ function showView(v) {
   currentView = v;
   $$('.view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v));
   $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
-  const titles = { talk: 'LiveVoice AI', translate: 'Penerjemah', prompter: 'Teleprompter', settings: 'Setelan' };
+  const titles = { talk: 'Herrlhyvoice', translate: 'Penerjemah', rewrite: 'Tulis Ulang', settings: 'Setelan' };
   $('#title').textContent = titles[v];
-  if (v !== 'prompter' && Pr.active) Pr.stop();
+  if (v !== 'rewrite' && Rw.dictating) Rw.stopDictate();
   if (v === 'talk') Talk.setState(Talk.state);
   else setStatus('idle');
 }
@@ -1240,12 +1392,12 @@ function bindUI() {
   // header
   $('#btn-tts').onclick = () => { S.ttsOn = !S.ttsOn; saveSettings(); renderTtsBtn(); if (!S.ttsOn) TTS.stop(); toast(S.ttsOn ? 'Suara jawaban aktif' : 'Suara jawaban mati'); };
   $('#btn-copy').onclick = () => {
-    const t = currentView === 'translate' ? Tr.transcript() : currentView === 'prompter' ? Pr.text : Talk.transcript();
+    const t = currentView === 'translate' ? Tr.transcript() : currentView === 'rewrite' ? Rw.transcript() : Talk.transcript();
     if (t) copyText(t); else toast('Belum ada yang bisa disalin');
   };
   $('#btn-clear').onclick = () => {
     if (!confirm('Hapus riwayat di tab ini?')) return;
-    if (currentView === 'translate') Tr.clear(); else if (currentView === 'prompter') { Pr.idx = 0; Pr.paint(); } else Talk.clear();
+    if (currentView === 'translate') Tr.clear(); else if (currentView === 'rewrite') Rw.clear(); else Talk.clear();
   };
 
   // talk
@@ -1270,39 +1422,8 @@ function bindUI() {
   $('#tr-mic-b').onclick = () => Tr.mic('b');
   $('#tr-form').onsubmit = (e) => { e.preventDefault(); const i = $('#tr-input'); const v = i.value; i.value = ''; Tr.typed(v); };
 
-  // prompter
-  Pr.init();
-  $('#pr-mic').onclick = () => Pr.toggle();
-  $('#pr-reset').onclick = () => { Pr.idx = 0; Pr.paint(); $('#pr-view').scrollTop = 0; };
-  $('#pr-font-up').onclick = () => { S.prFont = Math.min(64, S.prFont + 2); saveSettings(); Pr.render(); };
-  $('#pr-font-down').onclick = () => { S.prFont = Math.max(14, S.prFont - 2); saveSettings(); Pr.render(); };
-  $('#pr-lang').onchange = (e) => { S.prLang = e.target.value; saveSettings(); Pr.render(); };
-  $('#pr-template').onchange = (e) => {
-    const k = e.target.value; if (!k) return;
-    S.prLang = k; saveSettings(); $('#pr-lang').value = k; Pr.setText(TEMPLATES[k]); e.target.value = '';
-  };
-  $('#pr-view').onclick = (e) => { const w = e.target.closest('.w'); if (w) { Pr.idx = +w.dataset.i; Pr.paint(); } };
-  $('#pr-translate').onclick = () => Pr.translateTo();
-  $('#pr-listen').onclick = () => Pr.listen();
-  const toggleEditor = (open) => {
-    $('#pr-editor').classList.toggle('hidden', !open);
-    $('#pr-view').classList.toggle('hidden', open);
-    $('#pr-edit-label').textContent = open ? 'Tutup Editor' : 'Edit Naskah';
-    if (open) $('#pr-text').value = Pr.text;
-  };
-  $('#pr-edit').onclick = () => toggleEditor($('#pr-editor').classList.contains('hidden'));
-  $('#pr-save').onclick = () => { Pr.setText($('#pr-text').value.trim() || TEMPLATES.id); toggleEditor(false); toast('Naskah disimpan'); };
-  $('#pr-upload').onclick = () => $('#pr-file').click();
-  $('#pr-file').onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    let t = await f.text();
-    if (/\.srt$/i.test(f.name)) t = t.replace(/^\d+\s*$/gm, '').replace(/^[\d:,]+ --> [\d:,]+\s*$/gm, '').replace(/\n{2,}/g, '\n');
-    $('#pr-text').value = t.trim(); e.target.value = '';
-  };
-  $('#pr-from-chat').onclick = () => {
-    const last = [...Talk.history].reverse().find((h) => h.role === 'model');
-    if (last) $('#pr-text').value = last.text; else toast('Belum ada jawaban AI di tab Ngobrol');
-  };
+  // tulis ulang
+  Rw.bind();
 
   bindSettings();
   renderTtsBtn();
@@ -1318,5 +1439,5 @@ function bindUI() {
   if (!isNative && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  if (!Talk.history.length) setTimeout(() => toast('Siap tanpa API key — ketuk bola dan mulai ngobrol!', 3500), 800);
+  if (!store('welcomed')) { store('welcomed', 1); setTimeout(() => toast('Selamat datang di Herrlhyvoice! Ketuk bola dan mulai ngobrol.', 3500), 800); }
 })();

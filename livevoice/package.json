@@ -1,8 +1,8 @@
 {
-  "name": "livevoice-ai",
-  "version": "2.0.0",
+  "name": "herrlhyvoice",
+  "version": "3.0.0",
   "private": true,
-  "description": "LiveVoice AI - teman ngobrol suara, penerjemah langsung & teleprompter multi-bahasa",
+  "description": "Herrlhyvoice - teman ngobrol suara, penerjemah & penulis ulang percakapan multi-bahasa",
   "scripts": {
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "android:init": "npx cap add android && node scripts/patch-android.js && npx @capacitor/assets generate --android --iconBackgroundColor '#070b16' --iconBackgroundColorDark '#070b16' --splashBackgroundColor '#070b16' --splashBackgroundColorDark '#070b16'",

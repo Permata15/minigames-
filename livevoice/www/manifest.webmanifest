@@ -1,7 +1,7 @@
 {
-  "name": "LiveVoice AI",
-  "short_name": "LiveVoice",
-  "description": "Teman ngobrol AI berbasis suara, penerjemah langsung & teleprompter multi-bahasa",
+  "name": "Herrlhyvoice",
+  "short_name": "Herrlhyvoice",
+  "description": "Teman ngobrol AI suara, penerjemah & penulis ulang percakapan multi-bahasa",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,17 @@
   "background_color": "#070b16",
   "theme_color": "#070b16",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

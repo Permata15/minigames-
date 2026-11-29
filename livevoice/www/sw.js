@@ -1,5 +1,5 @@
 // Service worker: simpan app shell agar terbuka instan & bisa offline (versi web/PWA).
-const CACHE = 'livevoice-v2.0.0';
+const CACHE = 'herrlhyvoice-v3.0.0';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'vendor/capacitor.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

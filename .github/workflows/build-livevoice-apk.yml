@@ -1,4 +1,4 @@
-name: Build LiveVoice APK
+name: Build Herrlhyvoice APK
 
 on:
   push:
@@ -42,21 +42,21 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../LiveVoice-AI-v2.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Herrlhyvoice-v3.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LiveVoice-AI-apk
-          path: livevoice/LiveVoice-AI-v2.0.${{ github.run_number }}.apk
+          name: Herrlhyvoice-apk
+          path: livevoice/Herrlhyvoice-v3.0.${{ github.run_number }}.apk
 
       - name: Publish to GitHub Release (download langsung dari HP)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: livevoice-v2.0.${{ github.run_number }}
-          name: LiveVoice AI v2.0.${{ github.run_number }}
+          tag_name: herrlhyvoice-v3.0.${{ github.run_number }}
+          name: Herrlhyvoice v3.0.${{ github.run_number }}
           prerelease: true
           target_commitish: ${{ github.sha }}
           body: |
-            APK terbaru LiveVoice AI dari commit ${{ github.sha }}.
+            APK terbaru Herrlhyvoice dari commit ${{ github.sha }}.
             Unduh file **.apk** di bawah, buka di HP Android, izinkan "instal dari sumber tidak dikenal".
-          files: livevoice/LiveVoice-AI-v2.0.${{ github.run_number }}.apk
+          files: livevoice/Herrlhyvoice-v3.0.${{ github.run_number }}.apk
