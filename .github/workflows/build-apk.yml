@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Hanya satu build sekaligus; build lama dibatalkan agar tidak saling menghapus rilis.
+concurrency:
+  group: vidkids-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -108,8 +113,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete vidkids --yes --cleanup-tag || true
-          gh release create vidkids EnschaElzi-Vidkids.apk \
-            --target "${{ github.sha }}" \
-            --title "Enscha-Elzi Vidkids (terbaru)" \
-            --notes "Unduh EnschaElzi-Vidkids.apk lalu pasang di HP atau Android TV (Android 8.0 ke atas)."
+          # Timpa file APK di rilis yang sama (link tidak pernah hilang).
+          if gh release view vidkids >/dev/null 2>&1; then
+            gh release upload vidkids EnschaElzi-Vidkids.apk --clobber
+            gh release edit vidkids --title "Enscha-Elzi Vidkids (terbaru)" \
+              --notes "Unduh EnschaElzi-Vidkids.apk lalu pasang di HP atau Android TV (Android 8.0 ke atas). Versi dari commit ${{ github.sha }}."
+          else
+            gh release create vidkids EnschaElzi-Vidkids.apk \
+              --target "${{ github.sha }}" \
+              --title "Enscha-Elzi Vidkids (terbaru)" \
+              --notes "Unduh EnschaElzi-Vidkids.apk lalu pasang di HP atau Android TV (Android 8.0 ke atas)."
+          fi
+          gh release view vidkids --json assets --jq '.assets[].name'
