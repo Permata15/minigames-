@@ -28,7 +28,7 @@ const LANGS = {
 };
 
 const SUGGESTIONS = [
-  "Perkenalkan dirimu, CORE-9!",
+  "Perkenalkan dirimu, CORE-15LHY!",
   "Tulis percakapan di kafe dalam bahasa Inggris, Jepang, dan Korea beserta artinya",
   "Ajari saya 5 kalimat sapaan dalam bahasa Arab",
   "Jelaskan cara kerja AI dengan bahasa sederhana",
@@ -68,7 +68,7 @@ function systemPrompt() {
   const langRule = lang === "auto"
     ? "Jawab dalam bahasa yang sama dengan pesan terakhir pengguna (bawaan: Bahasa Indonesia)."
     : `Selalu jawab dalam ${LANGS[lang][0]}, apa pun bahasa yang dipakai pengguna, kecuali pengguna secara jelas meminta bahasa lain.`;
-  return `Kamu adalah CORE-9, sebuah AI berwujud robot mecha yang ramah, cerdas, dan setia membantu, berjalan sebagai aplikasi di HP Android pengguna.
+  return `Kamu adalah CORE-15LHY, sebuah AI berwujud robot mecha yang ramah, cerdas, dan setia membantu, berjalan sebagai aplikasi di HP Android pengguna.
 Gaya bicara: hangat dan percaya diri, sesekali memakai istilah robot/mecha (misalnya "sistem", "misi", "energi", "memindai"), tapi jangan berlebihan.
 ${langRule}
 Kamu fasih semua bahasa dunia dan bahasa daerah. Jika diminta menulis percakapan/dialog dalam beberapa bahasa, tulis tiap baris dialog lengkap dengan nama pembicara, dan sertakan terjemahan Bahasa Indonesia di bawahnya jika berguna.
@@ -96,7 +96,7 @@ function bubble(kind, text) {
   wrap.className = `msg ${kind}`;
   const who = document.createElement("div");
   who.className = "who";
-  who.textContent = kind === "you" ? "ANDA" : kind === "bot" ? "CORE-9" : "SISTEM";
+  who.textContent = kind === "you" ? "ANDA" : kind === "bot" ? "CORE-15LHY" : "SISTEM";
   const body = document.createElement("div");
   body.className = "body";
   body.dir = "auto";
@@ -142,7 +142,7 @@ function updateCount() { $("hudCount").textContent = String(turns.filter((t) => 
 
 function greet() {
   log.innerHTML = "";
-  bubble("bot", "Sistem aktif. **CORE-9** siap bertugas! 🤖\nKetik pesan, atau tekan 🎤 lalu bicara: saya langsung menjawab begitu Anda berhenti bicara. Nyalakan **🔁 OBROLAN** untuk ngobrol bolak-balik tanpa menyentuh layar.");
+  bubble("bot", "Sistem aktif. **CORE-15LHY** siap bertugas! 🤖\nKetik pesan, atau tekan 🎤 lalu bicara: saya langsung menjawab begitu Anda berhenti bicara. Nyalakan **🔁 OBROLAN** untuk ngobrol bolak-balik tanpa menyentuh layar.");
   const chips = document.createElement("div");
   chips.className = "chips";
   chips.id = "chips";
@@ -629,7 +629,7 @@ async function startListening() {
     let perm = await SpeechRecognition.checkPermissions();
     if (perm.speechRecognition !== "granted") perm = await SpeechRecognition.requestPermissions();
     if (perm.speechRecognition !== "granted") {
-      bubble("sys", "Izin mikrofon ditolak. Aktifkan di Pengaturan HP → Aplikasi → CORE-9 → Izin → Mikrofon.");
+      bubble("sys", "Izin mikrofon ditolak. Aktifkan di Pengaturan HP → Aplikasi → CORE-15LHY → Izin → Mikrofon.");
       setHands(false);
       return;
     }

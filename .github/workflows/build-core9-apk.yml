@@ -1,4 +1,4 @@
-name: Build CORE-9 APK
+name: Build CORE-15LHY APK
 
 on:
   push:
@@ -41,21 +41,21 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../CORE-9.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../CORE-15LHY.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CORE-9-apk
-          path: CORE-9.apk
+          name: CORE-15LHY-apk
+          path: CORE-15LHY.apk
 
       - name: Publish download (GitHub Release)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: core9-v${{ github.run_number }}
-          name: CORE-9 Android v${{ github.run_number }}
+          name: CORE-15LHY Android v${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: CORE-9.apk
+          files: CORE-15LHY.apk
           prerelease: true
           body: |
-            Aplikasi chatbot robot CORE-9 untuk Android.
-            Unduh **CORE-9.apk** di bawah, buka di HP, lalu izinkan "Instal aplikasi tidak dikenal".
+            Aplikasi chatbot robot CORE-15LHY untuk Android.
+            Unduh **CORE-15LHY.apk** di bawah, buka di HP, lalu izinkan "Instal aplikasi tidak dikenal".
