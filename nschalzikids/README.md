@@ -1,24 +1,24 @@
-# Nschalzikids 🧕✨
+# Enscha-Elzi Vidkids 🧕👦
 
-Aplikasi Android untuk anak menonton video YouTube **tanpa iklan**, dengan ikon gadis berkerudung.
+Aplikasi video anak (usia 4–10 tahun) untuk **HP dan Android TV** (termasuk CHiQ Android TV), mudah dipakai dengan **remote**.
+
+## Unduh
+https://github.com/Permata15/minigames-/releases/download/vidkids/EnschaElzi-Vidkids.apk
+
+Pasang di HP/TV Android 8.0 ke atas. Di TV: unduh lewat browser di TV, atau salin ke flashdisk lalu buka dengan aplikasi pengelola file.
 
 ## Fitur
-- **Hanya channel anak pilihan**: anak hanya bisa membuka channel di daftar. Setiap video diperiksa dulu pemiliknya sebelum diputar; video dari channel lain langsung diblokir.
-- Tanpa pencarian bebas, Shorts, beranda YouTube, video rekomendasi, komentar, atau tautan keluar.
-- **Pemblokir iklan berlapis**: domain iklan diblokir, data iklan dihapus dari respons YouTube sebelum pemutar membacanya, lalu iklan yang masih lolos dilewati otomatis.
-- **Mode Terbatas YouTube** aktif sebagai lapisan tambahan.
-- **Mode Orang Tua** (soal perkalian): cari channel, tekan "➕ Izinkan channel ini" untuk menambah, ✕ untuk menghapus. Terkunci otomatis saat aplikasi ditinggalkan.
-- Channel bawaan: Nussa, Riko The Series, Omar & Hana, Diva The Series, Little Angel Indonesia, YuBimba, Numberblocks, Alphablocks, Super Simple Songs, Sesame Street, SciShow Kids, PBS KIDS.
-- APK sangat ringan (tanpa library tambahan, diperkecil dengan R8).
-
-## Cara mendapatkan APK
-Unduh langsung (tanpa login, tanpa zip):
-https://github.com/Permata15/minigames-/releases/download/nschalzikids/Nschalzikids.apk
-
-Pasang di HP Android 8.0 ke atas (izinkan "Instal dari sumber tidak dikenal").
-Jika versi lama pernah terpasang dan muncul "Aplikasi tidak terpasang", hapus dulu versi lama lalu pasang lagi.
+- **Ramah remote TV**: semua menu bisa dipilih dengan tombol panah + OK, fokus terlihat jelas, muncul di menu aplikasi Android TV (banner).
+- **Pemutar video untuk remote**: OK = putar/jeda, ◀ ▶ = mundur/maju 10 detik, ▲ ▼ = tombol kontrol (sebelumnya, berikutnya, subtitle, kembali). Tombol media remote juga berfungsi.
+- **Hanya channel pilihan** yang mendidik & menghibur: Islami, Indonesia, English, Malaysia, Deutsch, 日本語. Tidak ada pencarian bebas, Shorts, komentar, atau rekomendasi acak.
+- **Subtitle** otomatis menyala; pilih bahasanya (ID/EN/MS/DE/JA) di beranda.
+- **Tanpa iklan**: domain iklan diblokir dan data iklan dihapus dari pemutar sebelum diputar.
+- **Belajar & Main Offline** (tanpa internet): Huruf Hijaiyah, ABC, Angka 1–20, Kata 5 Bahasa, Kuis Berhitung, Doa Harian — dengan suara (TTS perangkat).
+- Daftar video tersimpan, jadi tetap bisa dilihat saat offline (memutar video tetap perlu internet).
+- **Mode Orang Tua** (soal perkalian): tambah channel dengan @nama_channel / link, hapus channel, kembalikan daftar bawaan.
+- Ringan: tanpa library tambahan, halaman lokal, gambar kecil.
 
 ## Catatan
-- YouTube sering mengubah situsnya, jadi sesekali iklan bisa lolos sebelum pemblokir diperbarui.
-- Aplikasi ini untuk pemakaian pribadi; tidak bisa diterbitkan di Play Store karena memblokir iklan YouTube.
-- APK ditandatangani dengan kunci di `keystore/` agar pembaruan bisa menimpa versi lama. Kunci ini publik, jadi hanya cocok untuk pemakaian pribadi.
+- Video YouTube tidak bisa diunduh untuk ditonton offline (melanggar aturan YouTube & hak cipta pembuatnya). Gunakan menu Belajar & Main Offline saat tidak ada internet.
+- Channel bawaan dicocokkan otomatis saat pertama kali online; yang tidak ditemukan disembunyikan dari anak.
+- APK ditandatangani dengan kunci di `keystore/` (publik, hanya untuk pemakaian pribadi).

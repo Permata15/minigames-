@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Belajar</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 4vw}
+  .bar h1{margin:0 8px;font-size:26px;color:var(--pink);flex:1;min-width:180px}
+  .chip{border:0;border-radius:999px;background:#fff;padding:10px 16px;font-size:16px;font-weight:bold;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+  .chip.on{background:var(--green);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:8px 4vw 40px}
+  .t{border:0;border-radius:22px;background:#fff;min-height:150px;padding:10px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1);font-weight:bold}
+  .t .big{font-size:58px;line-height:1.1}
+  .t .ar{font-size:66px;font-family:serif;line-height:1.2;color:var(--green)}
+  .t .s{font-size:17px}
+  .t:nth-child(6n+1){background:#FFD3E2}.t:nth-child(6n+2){background:#D7F5E5}.t:nth-child(6n+3){background:#FFF1C2}
+  .t:nth-child(6n+4){background:#D8ECFF}.t:nth-child(6n+5){background:#EBDDFF}.t:nth-child(6n+6){background:#FFE0CC}
+  .pop{animation:pop .4s}
+  @keyframes pop{40%{transform:scale(1.18)}}
+  .doa{display:grid;gap:16px;padding:8px 4vw 40px}
+  .doa .t{align-items:stretch;text-align:center;padding:18px}
+  .doa h3{margin:0;color:var(--pink);font-size:21px}
+  .doa .arab{font-family:serif;font-size:34px;direction:rtl;line-height:1.7;color:var(--green)}
+  .doa .lat{font-style:italic;font-size:17px}
+  .doa .arti{font-weight:normal;font-size:16px}
+  .quiz{text-align:center;padding:10px 4vw 40px}
+  .quiz .q{font-size:44px;margin:10px 0 6px;line-height:1.3}
+  .quiz .eq{font-size:40px;font-weight:bold;margin-bottom:16px}
+  .quiz .opts{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+  .quiz .opts button{border:0;border-radius:24px;background:#fff;font-size:44px;font-weight:bold;width:130px;height:110px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .quiz .fb{font-size:30px;min-height:46px;margin-top:16px}
+  .quiz .score{font-size:20px;opacity:.8}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn" data-f id="back">⬅ Kembali</button>
+  <h1 id="title"></h1>
+  <div id="langs"></div>
+</div>
+<div id="main"></div>
+
+<script src="common.js"></script>
+<script>
+  var G = qs("g") || "abc";
+  var LANGS = [["id", "ID", "id-ID"], ["en", "EN", "en-US"], ["ms", "MS", "ms-MY"], ["de", "DE", "de-DE"], ["ja", "JA", "ja-JP"]];
+  var lang = api.get("learnLang", "id");
+  function tag(l) { for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === l) return LANGS[i][2]; return "id-ID"; }
+  function say(text, l) { api.speak(text, tag(l || lang)); }
+  $("back").onclick = function () { history.back(); };
+
+  var HIJ = [["ا","Alif"],["ب","Ba"],["ت","Ta"],["ث","Tsa"],["ج","Jim"],["ح","Ha"],["خ","Kho"],["د","Dal"],["ذ","Dzal"],["ر","Ro"],
+    ["ز","Za"],["س","Sin"],["ش","Syin"],["ص","Shod"],["ض","Dhod"],["ط","Tho"],["ظ","Zho"],["ع","'Ain"],["غ","Ghoin"],["ف","Fa"],
+    ["ق","Qof"],["ك","Kaf"],["ل","Lam"],["م","Mim"],["ن","Nun"],["و","Wau"],["ه","Ha"],["ي","Ya"]];
+  var WORDS = [ // emoji, id, en, ms, de, ja
+    ["🍎","apel","apple","epal","Apfel","りんご"],["🍌","pisang","banana","pisang","Banane","バナナ"],
+    ["🐱","kucing","cat","kucing","Katze","ねこ"],["🐘","gajah","elephant","gajah","Elefant","ぞう"],
+    ["🐟","ikan","fish","ikan","Fisch","さかな"],["🐦","burung","bird","burung","Vogel","とり"],
+    ["🐰","kelinci","rabbit","arnab","Hase","うさぎ"],["🌸","bunga","flower","bunga","Blume","はな"],
+    ["🌳","pohon","tree","pokok","Baum","き"],["☀️","matahari","sun","matahari","Sonne","たいよう"],
+    ["🌙","bulan","moon","bulan","Mond","つき"],["⭐","bintang","star","bintang","Stern","ほし"],
+    ["🏠","rumah","house","rumah","Haus","いえ"],["🚗","mobil","car","kereta","Auto","くるま"],
+    ["📖","buku","book","buku","Buch","ほん"],["💧","air","water","air","Wasser","みず"],
+    ["👩","ibu","mother","ibu","Mutter","おかあさん"],["👨","ayah","father","ayah","Vater","おとうさん"]];
+  var LI = { id: 1, en: 2, ms: 3, de: 4, ja: 5 };
+  var DOA = [
+    ["Doa sebelum makan", "اللَّهُمَّ بَارِكْ لَنَا فِيمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ",
+      "Allahumma baarik lanaa fiimaa razaqtanaa wa qinaa 'adzaaban naar",
+      "Ya Allah, berkahilah rezeki yang Engkau berikan kepada kami, dan lindungilah kami dari siksa api neraka."],
+    ["Doa sesudah makan", "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِينَ",
+      "Alhamdulillahil ladzii ath'amanaa wa saqaanaa wa ja'alanaa muslimiin",
+      "Segala puji bagi Allah yang telah memberi kami makan dan minum, dan menjadikan kami orang Islam."],
+    ["Doa sebelum tidur", "بِاسْمِكَ اللَّهُمَّ أَحْيَا وَأَمُوتُ",
+      "Bismika Allahumma ahyaa wa amuut", "Dengan nama-Mu ya Allah, aku hidup dan aku mati."],
+    ["Doa bangun tidur", "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+      "Alhamdulillahil ladzii ahyaanaa ba'da maa amaatanaa wa ilaihin nusyuur",
+      "Segala puji bagi Allah yang telah menghidupkan kami setelah mematikan kami, dan kepada-Nya kami kembali."],
+    ["Doa untuk kedua orang tua", "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+      "Robbighfirlii wa liwaalidayya warhamhumaa kamaa robbayaanii shoghiiroo",
+      "Ya Tuhanku, ampunilah aku dan kedua orang tuaku, dan sayangilah mereka sebagaimana mereka menyayangiku sewaktu kecil."]];
+
+  function langChips() {
+    $("langs").innerHTML = LANGS.map(function (l) {
+      return "<button class='chip" + (l[0] === lang ? " on" : "") + "' data-f id='l-" + l[0] + "' data-l='" + l[0] + "'>" + l[1] + "</button>";
+    }).join(" ");
+  }
+  $("langs").onclick = function (e) {
+    var b = e.target.closest("[data-l]"); if (!b) return;
+    lang = b.dataset.l; api.set("learnLang", lang); render(); focusEl($("l-" + lang));
+  };
+  function tiles(items) {
+    $("main").innerHTML = "<div class='grid'>" + items.map(function (it, i) {
+      return "<button class='t' data-f id='t" + i + "' data-i='" + i + "'>" + it.html + "</button>";
+    }).join("") + "</div>";
+    $("main").onclick = function (e) {
+      var b = e.target.closest("[data-i]"); if (!b) return;
+      b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      items[+b.dataset.i].say();
+    };
+  }
+
+  function render() {
+    var withLang = G === "abc" || G === "angka" || G === "kata";
+    if (withLang) langChips(); else $("langs").innerHTML = "";
+    if (G === "hijaiyah") {
+      $("title").textContent = "Huruf Hijaiyah";
+      tiles(HIJ.map(function (h) { return { html: "<span class='ar'>" + h[0] + "</span><span class='s'>" + h[1] + "</span>", say: function () { say(h[1], "id"); } }; }));
+    } else if (G === "abc") {
+      $("title").textContent = "ABC";
+      var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+      tiles(abc.map(function (c) { return { html: "<span class='big'>" + c + c.toLowerCase() + "</span>", say: function () { say(c); } }; }));
+    } else if (G === "angka") {
+      $("title").textContent = "Angka 1–20";
+      var n = []; for (var i = 1; i <= 20; i++) n.push(i);
+      tiles(n.map(function (x) {
+        return { html: "<span class='big'>" + x + "</span><span class='s' style='font-size:14px;letter-spacing:-2px'>" + "⭐".repeat(Math.min(x, 10)) + (x > 10 ? "<br>" + "⭐".repeat(x - 10) : "") + "</span>",
+          say: function () { say(String(x)); } };
+      }));
+    } else if (G === "kata") {
+      $("title").textContent = "Kata 5 Bahasa";
+      tiles(WORDS.map(function (w) {
+        return { html: "<span class='big'>" + w[0] + "</span><span class='s'>" + esc(w[LI[lang]]) + "</span>", say: function () { say(w[LI[lang]]); } };
+      }));
+    } else if (G === "doa") {
+      $("title").textContent = "Doa Harian";
+      $("main").innerHTML = "<div class='doa'>" + DOA.map(function (d, i) {
+        return "<button class='t' data-f id='t" + i + "' data-i='" + i + "'><h3>" + d[0] + "</h3><div class='arab'>" + d[1] +
+          "</div><div class='lat'>" + d[2] + "</div><div class='arti'>“" + d[3] + "”</div></button>";
+      }).join("") + "</div>";
+      $("main").onclick = function (e) { var b = e.target.closest("[data-i]"); if (b) say(DOA[+b.dataset.i][3], "id"); };
+    } else if (G === "hitung") {
+      $("title").textContent = "Kuis Berhitung";
+      quiz();
+    }
+  }
+
+  var score = 0, total = 0;
+  function quiz() {
+    var fruits = ["🍎", "🍌", "🍓", "🐟", "⭐", "🌸"], f = fruits[Math.floor(Math.random() * fruits.length)];
+    var a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 5), r = a + b;
+    var opts = [r]; while (opts.length < 3) { var o = r + Math.floor(Math.random() * 5) - 2; if (o > 0 && opts.indexOf(o) < 0) opts.push(o); }
+    opts.sort(function () { return Math.random() - .5; });
+    $("main").innerHTML = "<div class='quiz'><div class='q'>" + f.repeat(a) + " ➕ " + f.repeat(b) + "</div><div class='eq'>" + a + " + " + b + " = ?</div>" +
+      "<div class='opts'>" + opts.map(function (o, i) { return "<button data-f id='o" + i + "' data-v='" + o + "'>" + o + "</button>"; }).join("") +
+      "</div><div class='fb' id='fb'></div><div class='score'>⭐ " + score + " / " + total + "</div></div>";
+    focusEl($("o0"));
+    $("main").onclick = function (e) {
+      var bt = e.target.closest("[data-v]"); if (!bt) return;
+      total++;
+      if (+bt.dataset.v === r) { score++; $("fb").textContent = "🎉 Hebat! Benar!"; say("Hebat! Benar!", "id"); setTimeout(quiz, 1400); }
+      else { $("fb").textContent = "🤔 Coba lagi ya!"; say("Coba lagi ya", "id"); bt.style.opacity = .35; bt.disabled = true; focusEl($("o0").disabled ? ($("o1").disabled ? $("o2") : $("o1")) : $("o0")); }
+    };
+  }
+
+  render();
+  if (G !== "hitung") restoreFocus($("t0"));
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+:root{--pink:#E8467C;--pink2:#FF8FB1;--bg:#FFF1DA;--ink:#3B2A3F;--green:#2E9E6B;--focus:#FFB300}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Comic Sans MS","Chalkboard SE",system-ui,sans-serif}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;color:inherit}
+[data-f]{outline:none;transition:transform .12s ease,box-shadow .12s ease}
+[data-f]:focus{transform:scale(1.07);box-shadow:0 0 0 5px var(--focus),0 8px 20px rgba(0,0,0,.25);z-index:2;position:relative}
+.top{display:flex;align-items:center;gap:14px;padding:14px 4vw 4px}
+.top svg,.top img{width:64px;height:64px;flex:none}
+.top h1{margin:0;font-size:28px;line-height:1.05;color:var(--pink)}
+.top h1 small{display:block;color:var(--green);font-size:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#fff;padding:12px 20px;
+  font-size:18px;font-weight:bold;box-shadow:0 3px 0 rgba(0,0,0,.12);cursor:pointer}
+.btn.p{background:var(--pink);color:#fff}.btn.g{background:var(--green);color:#fff}
+.row-title{font-size:22px;margin:18px 4vw 8px;color:var(--pink)}
+.row{display:flex;gap:16px;overflow-x:auto;padding:10px 4vw 16px;scroll-padding:0 4vw;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.card{flex:none;width:170px;border-radius:22px;background:#fff;padding:12px;text-align:center;font-weight:bold;
+  font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.card .pic{width:96px;height:96px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;
+  font-size:52px;background:#FFE3EE;overflow:hidden}
+.card .pic img{width:100%;height:100%;object-fit:cover}
+.card small{display:block;font-weight:normal;opacity:.65;font-size:12px;margin-top:3px}
+.msg{text-align:center;padding:40px 16px;font-size:20px}
+@media (max-width:600px){.card{width:140px}.card .pic{width:80px;height:80px;font-size:44px}.top h1{font-size:23px}}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Enscha-Elzi Vidkids</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .top .sp{flex:1}
+  .net{margin:6px 4vw 0;padding:10px 16px;border-radius:14px;background:#FFE0CC;font-size:16px;display:none}
+  .learn .pic{background:#D7F5E5}
+  .chip{flex:none;border:0;border-radius:999px;background:#fff;padding:12px 18px;font-size:17px;font-weight:bold;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+  .chip.on{background:var(--green);color:#fff}
+  .del{flex:none;align-self:center;border:0;border-radius:14px;background:#ffdede;color:#b00;padding:10px 12px;font-size:15px;font-weight:bold}
+  .bad{opacity:.5}
+  .panel{display:none;margin:14px 4vw;padding:16px;border:3px dashed var(--green);border-radius:20px;background:#fff}
+  body.p .panel{display:block}
+  .panel h3{margin:0 0 6px;color:var(--green)}
+  .panel p{margin:4px 0 10px;font-size:15px}
+  .form{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .form input,.form select{font-family:inherit;font-size:17px;padding:11px 14px;border-radius:14px;border:3px solid var(--pink2);background:#fff}
+  .form input{flex:1;min-width:220px}
+  .gate{position:fixed;inset:0;background:rgba(59,42,63,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+  .gate.on{display:flex}
+  .box{background:#fff;border-radius:24px;padding:22px;width:100%;max-width:380px;text-align:center}
+  .box h3{margin:0;color:var(--pink)}
+  .q{font-size:34px;font-weight:bold;margin:10px 0}
+  .ans{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:10px 0}
+  .ans button{font-size:26px;padding:14px;border:0;border-radius:16px;background:#FFE3EE;font-weight:bold}
+  footer{text-align:center;font-size:13px;opacity:.6;padding:18px 0 30px}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="logo.svg" alt="">
+  <h1>Enscha-Elzi<small>Vidkids</small></h1>
+  <div class="sp"></div>
+</div>
+<div class="net" id="net">📴 Tidak ada internet. Main dan belajar di menu <b>Belajar &amp; Main Offline</b> dulu ya!</div>
+
+<div class="panel" id="panel">
+  <h3>👩‍👧 Mode Orang Tua</h3>
+  <p>Tambahkan channel anak yang mendidik: ketik <b>@nama_channel</b>, link channel, atau ID channel (UC…). Tombol <b>✕</b> untuk menghapus.</p>
+  <div class="form">
+    <input id="inp" data-f placeholder="@nama_channel atau link">
+    <select id="cat" data-f>
+      <option>Islami</option><option>Indonesia</option><option>English</option><option>Malaysia</option>
+      <option>Deutsch</option><option>日本語</option><option>Pilihan Orang Tua</option>
+    </select>
+    <select id="lng" data-f>
+      <option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Melayu</option>
+      <option value="de">Deutsch</option><option value="ja">日本語</option>
+    </select>
+    <button class="btn g" id="add" data-f>➕ Tambah</button>
+    <button class="btn" id="reset" data-f>↺ Daftar bawaan</button>
+    <button class="btn p" id="done" data-f>✔ Selesai (kunci)</button>
+  </div>
+  <p id="addmsg"></p>
+</div>
+
+<div id="rows"></div>
+
+<div class="row-title">💬 Subtitle</div>
+<div class="row" id="subs"></div>
+<footer>Hanya channel pilihan · Iklan diblokir · Usia 4–10 tahun</footer>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h3>🔒 Khusus Orang Tua</h3>
+    <div>Pilih jawaban yang benar</div>
+    <div class="q" id="qq"></div>
+    <div class="ans" id="ans"></div>
+    <button class="btn" id="gc" data-f>Batal</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  var LEARN = [
+    ["hijaiyah", "ا ب ت", "Huruf Hijaiyah"], ["abc", "🔤", "ABC"], ["angka", "🔢", "Angka 1–20"],
+    ["kata", "🍎", "Kata 5 Bahasa"], ["hitung", "➕", "Kuis Berhitung"], ["doa", "🤲", "Doa Harian"]
+  ];
+  var SUBS = [["id", "🇮🇩 Indonesia"], ["en", "🇬🇧 English"], ["ms", "🇲🇾 Melayu"], ["de", "🇩🇪 Deutsch"], ["ja", "🇯🇵 日本語"]];
+  var FLAG = { id: "🇮🇩", en: "🇬🇧", ms: "🇲🇾", de: "🇩🇪", ja: "🇯🇵" };
+  var ORDER = ["Islami", "Indonesia", "English", "Malaysia", "Deutsch", "日本語", "Pilihan Orang Tua"];
+
+  function card(id, href, pic, title, sub, cls) {
+    return "<a class='card " + (cls || "") + "' data-f id='" + id + "' href='" + esc(href) + "'><div class='pic'>" + pic +
+      "</div>" + esc(title) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</a>";
+  }
+
+  function render() {
+    var parent = api.isParent();
+    document.body.classList.toggle("p", parent);
+    $("net").style.display = api.online() ? "none" : "block";
+    var html = "<div class='row-title'>🎮 Belajar &amp; Main Offline</div><div class='row'>";
+    LEARN.forEach(function (g) {
+      html += card("g-" + g[0], "learn.html?g=" + g[0], "<span style='font-size:" + (g[1].length > 3 ? 30 : 50) + "px'>" + g[1] + "</span>", g[2], "", "learn");
+    });
+    html += "</div>";
+
+    var list = JSON.parse(api.channels()), groups = {};
+    list.forEach(function (ch, idx) { ch.idx = idx; (groups[ch.c] = groups[ch.c] || []).push(ch); });
+    var cats = ORDER.concat(Object.keys(groups).filter(function (c) { return ORDER.indexOf(c) < 0; }));
+    cats.forEach(function (cat) {
+      var items = (groups[cat] || []).filter(function (ch) { return parent || (ch.i && ch.x != 1); });
+      if (!items.length) return;
+      html += "<div class='row-title'>" + ({ "Islami": "🌙 ", "Indonesia": "🇮🇩 ", "English": "🇬🇧 ", "Malaysia": "🇲🇾 ",
+        "Deutsch": "🇩🇪 ", "日本語": "🇯🇵 " }[cat] || "⭐ ") + esc(cat) + "</div><div class='row'>";
+      items.forEach(function (ch) {
+        var pic = ch.a ? "<img loading='lazy' decoding='async' src='" + esc(ch.a) + "' onerror=\"this.parentNode.textContent='" + esc(ch.e) + "'\">" : esc(ch.e || "⭐");
+        var ok = ch.i && ch.x != 1;
+        html += card("c-" + (ch.i || ch.h), ok ? "channel.html?id=" + ch.i + "&n=" + encodeURIComponent(ch.n) + "&l=" + (ch.l || "id") : "#",
+          pic, ch.n, (FLAG[ch.l] || "") + (ok ? "" : " belum ditemukan"), ok ? "" : "bad");
+        if (parent) html += "<button class='del' data-f id='d-" + ch.idx + "' data-i='" + ch.idx + "'>✕</button>";
+      });
+      html += "</div>";
+    });
+    $("rows").innerHTML = html;
+
+    var sub = api.get("sub", "id"), sh = "";
+    SUBS.forEach(function (s) { sh += "<button class='chip" + (s[0] === sub ? " on" : "") + "' data-f id='s-" + s[0] + "' data-s='" + s[0] + "'>" + s[1] + "</button>"; });
+    if (!parent) sh += "<button class='chip' data-f id='lock'>🔒 Orang Tua</button>";
+    $("subs").innerHTML = sh;
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-s],[data-i],#lock,.bad");
+    if (!t) return;
+    e.preventDefault();
+    if (t.classList.contains("bad")) { api.toast("Channel belum ditemukan. Periksa nama channel di Mode Orang Tua."); return; }
+    if (t.dataset.s) { api.set("sub", t.dataset.s); render(); focusEl($("s-" + t.dataset.s)); return; }
+    if (t.dataset.i) { if (confirm("Hapus channel ini?")) { api.removeChannel(+t.dataset.i); render(); restoreFocus(); } return; }
+    if (t.id === "lock") openGate();
+  });
+
+  // Gerbang orang tua: soal perkalian dengan pilihan jawaban (mudah dengan remote).
+  function openGate() {
+    var a = 6 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 7), r = a * b;
+    var opts = [r, r + a, r - b, r + 10].sort(function () { return Math.random() - .5; });
+    $("qq").textContent = a + " × " + b + " = ?";
+    $("ans").innerHTML = opts.map(function (o, i) { return "<button data-f id='a" + i + "' data-v='" + o + "'>" + o + "</button>"; }).join("");
+    $("gate").classList.add("on");
+    focusEl($("a0"));
+    $("ans").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      $("gate").classList.remove("on");
+      if (+bt.dataset.v === r) { api.setParent(true); render(); focusEl($("inp")); }
+      else { api.toast("Jawaban salah"); focusEl($("lock")); }
+    };
+  }
+  $("gc").onclick = function () { $("gate").classList.remove("on"); focusEl($("lock")); };
+  window.__nskBack = function () {
+    if ($("gate").classList.contains("on")) { $("gc").click(); return true; }
+    return false;
+  };
+  window.__nskLocked = function () { render(); };
+
+  $("add").onclick = function () {
+    var v = $("inp").value.trim(); if (!v) return;
+    $("addmsg").textContent = "⏳ Mencari channel...";
+    api.addChannel(v, $("cat").value, $("lng").value, cb(function (r) {
+      $("addmsg").textContent = (r.ok ? "✅ Ditambahkan: " : "⚠️ ") + r.msg;
+      if (r.ok) { $("inp").value = ""; render(); }
+    }));
+  };
+  $("reset").onclick = function () { if (confirm("Kembalikan ke daftar channel bawaan?")) { api.resetChannels(); render(); refresh(); } };
+  $("done").onclick = function () { api.setParent(false); render(); restoreFocus($("g-hijaiyah")); scrollTo(0, 0); };
+
+  function refresh() {
+    if (!api.online()) return;
+    api.resolveAll(cb(function () {
+      var f = document.activeElement && document.activeElement.id;
+      render();
+      if (f && $(f)) $(f).focus({ preventScroll: true });
+    }));
+  }
+  render();
+  restoreFocus($("g-hijaiyah"));
+  refresh();
+</script>
+</body>
+</html>

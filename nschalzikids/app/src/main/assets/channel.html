@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Video</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 4vw}
+  .bar h1{margin:0 8px;font-size:26px;color:var(--pink);flex:1;min-width:200px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;padding:8px 4vw 40px}
+  .vid{border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .vid .th{position:relative;aspect-ratio:16/9;background:#FFE3EE}
+  .vid img{width:100%;height:100%;object-fit:cover;display:block}
+  .vid .th:after{content:"▶";position:absolute;right:10px;bottom:8px;width:38px;height:38px;border-radius:50%;
+    background:rgba(232,70,124,.92);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center}
+  .vid .t{padding:10px 12px;font-size:15px;font-weight:bold;line-height:1.3;height:3.6em;overflow:hidden}
+  @media (max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.vid .t{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn" data-f id="back">⬅ Kembali</button>
+  <h1 id="name"></h1>
+  <button class="btn p" data-f id="all">▶ Putar Semua</button>
+  <button class="btn" data-f id="ref">🔄</button>
+</div>
+<div class="grid" id="grid"><div class="msg">⏳ Memuat video...</div></div>
+
+<script src="common.js"></script>
+<script>
+  var id = qs("id"), lang = qs("l") || "id";
+  $("name").textContent = qs("n") || "";
+  $("back").onclick = function () { history.back(); };
+  $("all").onclick = function () {
+    // Daftar putar semua unggahan channel (UC... -> UU...).
+    location.href = "player.html?list=UU" + id.substring(2) + "&n=" + encodeURIComponent(qs("n") || "");
+  };
+  $("ref").onclick = function () { load(true); };
+
+  function load(force) {
+    api.feed(id, !!force, cb(function (r) {
+      var vids = r.v || [];
+      if (!vids.length) {
+        $("grid").innerHTML = "<div class='msg'>" + (r.err ? "📴 Perlu internet untuk melihat video.<br>Coba menu <b>Belajar &amp; Main Offline</b> 🎮" : "Belum ada video.") + "</div>";
+        restoreFocus($("back"));
+        return;
+      }
+      sessionStorage.setItem("queue", JSON.stringify({ v: vids, n: qs("n") || "" }));
+      $("grid").innerHTML = vids.map(function (x, i) {
+        return "<a class='vid' data-f id='v" + i + "' href='player.html?i=" + i + "'><div class='th'><img loading='lazy' decoding='async' src='https://i.ytimg.com/vi/" +
+          esc(x.v) + "/mqdefault.jpg' alt=''></div><div class='t'>" + esc(x.t) + "</div></a>";
+      }).join("");
+      restoreFocus($("v0"));
+    }));
+  }
+  load(false);
+</script>
+</body>
+</html>

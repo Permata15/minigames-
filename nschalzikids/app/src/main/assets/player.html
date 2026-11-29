@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pemutar</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  html,body{background:#000;height:100%;overflow:hidden}
+  #p,#p iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0}
+  .ov{position:fixed;left:0;right:0;bottom:0;padding:18px 4vw 22px;background:linear-gradient(transparent,rgba(0,0,0,.85));
+    color:#fff;transition:opacity .25s;opacity:1}
+  .ov.hide{opacity:0;pointer-events:none}
+  .ov .tt{font-size:20px;font-weight:bold;margin-bottom:10px;text-shadow:0 2px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin-bottom:14px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--pink)}
+  .ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .ctl button{border:0;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink);font-size:20px;font-weight:bold;padding:12px 20px}
+  .ctl button.big{background:var(--pink);color:#fff;font-size:24px;padding:12px 28px}
+  .ctl .time{margin-left:auto;font-size:16px;opacity:.9}
+  .msg2{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font-size:22px;text-align:center;padding:20px;background:#000}
+  .touch{position:fixed;left:0;right:0;top:0;height:56px;z-index:3}
+  body.phone .ov{top:0;bottom:auto;background:linear-gradient(rgba(0,0,0,.8),transparent);padding:10px 3vw 26px}
+  body.phone .prog,body.phone .time{display:none}
+  body.phone .ctl button{font-size:16px;padding:9px 14px}
+</style>
+</head>
+<body>
+<div id="p"></div>
+<div class="touch" id="touch"></div>
+<div class="ov" id="ov">
+  <div class="tt" id="tt"></div>
+  <div class="prog"><i id="pg"></i></div>
+  <div class="ctl">
+    <button data-f id="bk">⬅</button>
+    <button data-f id="pv">⏮</button>
+    <button data-f id="pp" class="big">⏸</button>
+    <button data-f id="nx">⏭</button>
+    <button data-f id="rw">⏪ 10</button>
+    <button data-f id="ff">10 ⏩</button>
+    <button data-f id="cc">CC</button>
+    <span class="time" id="tm"></span>
+  </div>
+</div>
+<div class="msg2" id="msg"></div>
+
+<script src="common.js"></script>
+<script>
+  var TV = api.isTv();
+  if (!TV) document.body.classList.add("phone");
+  api.playerMode(true);
+  addEventListener("pagehide", function () { api.playerMode(false); });
+
+  var L = api.get("sub", "id");
+  var list = qs("list");
+  var queue = JSON.parse(sessionStorage.getItem("queue") || '{"v":[]}');
+  var idx = +qs("i") || 0;
+  var player = null, playing = false, ccOn = true, hideT = 0;
+
+  function title() {
+    if (list) { try { var d = player.getVideoData(); return d && d.title ? d.title : (qs("n") || ""); } catch (e) { return qs("n") || ""; } }
+    return queue.v[idx] ? queue.v[idx].t : "";
+  }
+  function showOv(focusId) {
+    $("ov").classList.remove("hide");
+    $("tt").textContent = title();
+    if (focusId) focusEl($(focusId));
+    clearTimeout(hideT);
+    hideT = setTimeout(function () { if (playing) { $("ov").classList.add("hide"); document.activeElement && document.activeElement.blur(); } }, TV ? 4500 : 3500);
+  }
+  function ovVisible() { return !$("ov").classList.contains("hide"); }
+  function msg(t) { $("msg").innerHTML = t; $("msg").style.display = t ? "flex" : "none"; }
+
+  function toggle() { if (!player) return; playing ? player.pauseVideo() : player.playVideo(); }
+  function seek(s) { if (!player) return; player.seekTo(Math.max(0, player.getCurrentTime() + s), true); }
+  function next() {
+    if (!player) return;
+    if (list) player.nextVideo();
+    else if (idx < queue.v.length - 1) { idx++; history.replaceState(null, "", "player.html?i=" + idx); player.loadVideoById(queue.v[idx].v); }
+    showOv();
+  }
+  function prev() {
+    if (!player) return;
+    if (list) player.previousVideo();
+    else if (idx > 0) { idx--; history.replaceState(null, "", "player.html?i=" + idx); player.loadVideoById(queue.v[idx].v); }
+    showOv();
+  }
+  function cc() {
+    if (!player) return;
+    ccOn = !ccOn;
+    if (ccOn) { player.loadModule("captions"); player.setOption("captions", "track", { languageCode: L }); }
+    else player.unloadModule("captions");
+    $("cc").textContent = ccOn ? "CC" : "CC ✕";
+    api.toast(ccOn ? "Subtitle nyala" : "Subtitle mati");
+  }
+
+  $("bk").onclick = function () { history.back(); };
+  $("pp").onclick = toggle; $("nx").onclick = next; $("pv").onclick = prev;
+  $("ff").onclick = function () { seek(10); }; $("rw").onclick = function () { seek(-10); };
+  $("cc").onclick = cc;
+  $("touch").onclick = function () { showOv(); };
+
+  // Tombol remote: OK = putar/jeda, kiri/kanan = mundur/maju 10 detik, atas/bawah = tampilkan tombol.
+  window.__keyHook = function (e) {
+    var k = e.key;
+    if (k === "MediaPlayPause" || k === "MediaPlay" || k === "MediaPause") { toggle(); showOv(); e.preventDefault(); return true; }
+    if (k === "MediaTrackNext") { next(); e.preventDefault(); return true; }
+    if (k === "MediaTrackPrevious") { prev(); e.preventDefault(); return true; }
+    if (k === "MediaFastForward") { seek(30); showOv(); e.preventDefault(); return true; }
+    if (k === "MediaRewind") { seek(-30); showOv(); e.preventDefault(); return true; }
+    if (ovVisible() && document.activeElement && document.activeElement.hasAttribute("data-f")) { showOv(); return false; }
+    if (k === "Enter" || k === " ") { toggle(); showOv(); e.preventDefault(); return true; }
+    if (k === "ArrowLeft") { seek(-10); showOv(); e.preventDefault(); return true; }
+    if (k === "ArrowRight") { seek(10); showOv(); e.preventDefault(); return true; }
+    if (k === "ArrowUp" || k === "ArrowDown") { showOv("pp"); e.preventDefault(); return true; }
+    return false;
+  };
+  window.__nskBack = function () {
+    if (TV && ovVisible() && playing) { $("ov").classList.add("hide"); return true; }
+    return false;
+  };
+
+  setInterval(function () {
+    if (!player || !player.getDuration) return;
+    var d = player.getDuration() || 0, c = player.getCurrentTime() || 0;
+    $("pg").style.width = d ? (c / d * 100) + "%" : "0";
+    function f(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+    $("tm").textContent = d ? f(c) + " / " + f(d) : "";
+  }, 500);
+
+  window.onYouTubeIframeAPIReady = function () {
+    var vars = { autoplay: 1, rel: 0, cc_load_policy: 1, cc_lang_pref: L, hl: L, iv_load_policy: 3, modestbranding: 1,
+      playsinline: 1, fs: 0, disablekb: 1, controls: TV ? 0 : 1, origin: location.origin };
+    if (list) { vars.listType = "playlist"; vars.list = list; }
+    player = new YT.Player("p", {
+      host: "https://www.youtube-nocookie.com",
+      videoId: list ? undefined : (queue.v[idx] || {}).v,
+      playerVars: vars,
+      events: {
+        onReady: function (e) {
+          var f = e.target.getIframe(); f.setAttribute("tabindex", "-1"); f.setAttribute("allow", "autoplay; encrypted-media");
+          e.target.playVideo(); showOv(TV ? null : null);
+        },
+        onStateChange: function (e) {
+          playing = e.data === 1;
+          $("pp").textContent = playing ? "⏸" : "▶";
+          if (e.data === 1) { msg(""); showOv(); }
+          if (e.data === 2) showOv("pp");
+          if (e.data === 0 && !list) next();
+        },
+        onError: function () {
+          msg("😢 Video ini tidak bisa diputar.<br>Lanjut ke video berikutnya...");
+          setTimeout(function () { msg(""); next(); }, 2500);
+        }
+      }
+    });
+  };
+
+  if (!api.online()) {
+    msg("📴 Perlu internet untuk menonton video.<br>Coba menu Belajar & Main Offline 🎮");
+    setTimeout(function () { focusEl($("bk")); }, 50);
+  } else {
+    var s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.onerror = function () { msg("📴 Tidak bisa memuat video. Periksa internet."); };
+    document.head.appendChild(s);
+    showOv();
+  }
+</script>
+</body>
+</html>
