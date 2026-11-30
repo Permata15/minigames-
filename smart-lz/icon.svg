@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1070"/><stop offset="1" stop-color="#0d1748"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<g transform="translate(106 60) scale(2.5)">
+ <line x1="60" y1="20" x2="60" y2="8" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>
+ <path d="M60 0l2.6 5.4 5.9.8-4.3 4.1 1 5.9L60 13.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#ffd23f"/>
+ <rect x="8" y="40" width="12" height="24" rx="6" fill="#ff8c42"/><rect x="100" y="40" width="12" height="24" rx="6" fill="#ff8c42"/>
+ <rect x="16" y="18" width="88" height="68" rx="32" fill="#eef4ff" stroke="#3a86ff" stroke-width="4"/>
+ <rect x="27" y="30" width="66" height="44" rx="21" fill="#13235e"/>
+ <ellipse cx="46" cy="50" rx="7" ry="9" fill="#5cf2ff"/><ellipse cx="74" cy="50" rx="7" ry="9" fill="#5cf2ff"/>
+ <path d="M50 62 Q60 70 70 62" stroke="#5cf2ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <rect x="32" y="88" width="56" height="44" rx="18" fill="#3a86ff"/>
+ <circle cx="60" cy="110" r="14" fill="#ffd23f"/><text x="60" y="116" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="15" fill="#13235e">Lz</text>
+</g>
+</svg>
