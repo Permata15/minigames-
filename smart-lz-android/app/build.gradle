@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def releaseKeystore = rootProject.file('release.jks')
+
+android {
+    namespace 'com.smartlz.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.smartlz.app'
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKeystore.exists()) {
+                storeFile releaseKeystore
+                storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KS_ALIAS')
+                keyPassword System.getenv('KEY_PASS') ?: System.getenv('KS_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Uses your own key when the SMARTLZ_KEYSTORE_BASE64 secret is set, otherwise the debug key.
+            signingConfig releaseKeystore.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// The web app lives in ../smart-lz — copy it into the APK assets on every build.
+tasks.register('copyWebApp', Copy) {
+    from(rootProject.file('../smart-lz')) {
+        include 'index.html', 'icon.svg', 'manifest.json'
+    }
+    into file('src/main/assets')
+}
+preBuild.dependsOn copyWebApp

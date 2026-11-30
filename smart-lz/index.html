@@ -426,20 +426,28 @@ const store={data:{stars:0,badges:{},progress:{},done:{},name:'Jagoan',sound:tru
   save(){try{localStorage.setItem('smartlz',JSON.stringify(this.data))}catch(e){}}};
 store.load();
 
+/* ---------- Native bridge (APK Android) ---------- */
+const NATIVE=(window.SmartLzNative&&typeof window.SmartLzNative.speak==='function')?window.SmartLzNative:null;
+const nSpeak={},nListen={};let nSeq=0;
+window.__nativeDone=id=>{const f=nSpeak[id];if(f){delete nSpeak[id];f()}};
+window.__nativeListen=(id,alts,err)=>{const p=nListen[id];if(!p)return;delete nListen[id];clearTimeout(p.t);err?p.rej(new Error(err)):p.res(alts||[])};
 /* ---------- Voice (Text-to-Speech) ---------- */
 const Voice={voices:[],
   init(){if(!('speechSynthesis' in window))return;const load=()=>{this.voices=speechSynthesis.getVoices()};load();speechSynthesis.onvoiceschanged=load},
   find(lang){const l=lang.toLowerCase(),p=l.slice(0,2),norm=v=>v.lang.toLowerCase().replace('_','-');const vs=this.voices;
     return vs.find(v=>norm(v)===l&&/google|natural|online|premium|enhanced/i.test(v.name))||vs.find(v=>norm(v)===l)||vs.find(v=>norm(v).startsWith(p))},
-  has(lang){return !!this.find(lang)},
+  has(lang){if(NATIVE){try{return !!NATIVE.hasVoice(lang)}catch(e){return false}}return !!this.find(lang)},
   say(text,{lang='id-ID',rate=0.9,pitch=1.15}={}){return new Promise(res=>{
-    if(!store.data.sound||!('speechSynthesis' in window))return res();
+    if(!store.data.sound)return res();
+    if(NATIVE){this.stop();const id='u'+(++nSeq);const t=setTimeout(()=>window.__nativeDone(id),4000+text.length*220/rate);
+      nSpeak[id]=()=>{clearTimeout(t);res()};try{NATIVE.speak(id,text,lang,rate,pitch)}catch(e){window.__nativeDone(id)}return}
+    if(!('speechSynthesis' in window))return res();
     try{speechSynthesis.cancel()}catch(e){}
     const u=new SpeechSynthesisUtterance(text);u.lang=lang;const v=this.find(lang);if(v)u.voice=v;u.rate=rate;u.pitch=pitch;
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(t);res()}};
     u.onend=fin;u.onerror=fin;const t=setTimeout(fin,2500+text.length*160/rate);
     setTimeout(()=>{try{speechSynthesis.speak(u)}catch(e){fin()}},60)})},
-  stop(){try{speechSynthesis.cancel()}catch(e){}}};
+  stop(){if(NATIVE){try{NATIVE.stopSpeak()}catch(e){}Object.keys(nSpeak).forEach(k=>window.__nativeDone(k));return}try{speechSynthesis.cancel()}catch(e){}}};
 Voice.init();
 const say=(t,o)=>Voice.say(t,o);
 
@@ -681,7 +689,8 @@ function bindDraw(){D.bound=true;const cv=$('#dCanvas');const dpr=()=>cv.width/c
   $('#dClear').onclick=()=>{Sfx.pop();dSnap();cv.getContext('2d').clearRect(0,0,cv.width,cv.height);D.dirty=false};
   $('#dDone').onclick=()=>{if(!D.dirty){mascotSay('Ayo menggambar dulu ya! 🎨');return}reward('draw',2);celebrate('Wah, gambarmu bagus sekali!');D.dirty=false};
   $('#dSave').onclick=()=>{Sfx.pop();const t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;const c=t.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,t.width,t.height);
-    c.drawImage(cv,0,0);c.drawImage($('#dOverlay'),0,0);const a=document.createElement('a');a.download='gambar-smart-lz.png';a.href=t.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();mascotSay('Gambarmu sudah disimpan! 💾')};
+    c.drawImage(cv,0,0);c.drawImage($('#dOverlay'),0,0);const url=t.toDataURL('image/png');
+    if(NATIVE&&NATIVE.saveImage)NATIVE.saveImage(url);else{const a=document.createElement('a');a.download='gambar-smart-lz.png';a.href=url;document.body.appendChild(a);a.click();a.remove()}mascotSay('Gambarmu sudah disimpan! 💾')};
   addEventListener('resize',()=>{clearTimeout(D.rt);D.rt=setTimeout(()=>current==='draw'&&dLayout(),250)})}
 
 /* =========================================================
@@ -787,11 +796,12 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[
 function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,j)=>j);
   for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const simil=(a,b)=>{a=norm(a);b=norm(b);if(!a||!b)return 0;if(a.includes(b)||b.includes(a)&&a.length>=b.length*.7)return 1;return 1-lev(a,b)/Math.max(a.length,b.length)};
-function listen(lang){return new Promise((res,rej)=>{if(!SR)return rej(new Error('unsupported'));const r=new SR();r.lang=lang;r.interimResults=false;r.maxAlternatives=5;let done=false;
+function listen(lang){if(NATIVE)return new Promise((res,rej)=>{Voice.stop();const id='l'+(++nSeq);nListen[id]={res,rej,t:setTimeout(()=>window.__nativeListen(id,[],null),15000)};try{NATIVE.listen(id,lang)}catch(e){window.__nativeListen(id,null,'unsupported')}});
+  return new Promise((res,rej)=>{if(!SR)return rej(new Error('unsupported'));const r=new SR();r.lang=lang;r.interimResults=false;r.maxAlternatives=5;let done=false;
   r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript))};r.onerror=e=>{if(!done){done=true;e.error==='no-speech'?res([]):rej(new Error(e.error))}};
   r.onend=()=>{if(!done){done=true;res([])}};try{Voice.stop();r.start()}catch(e){rej(e)}})}
 async function tryMic(it,{lang='id-ID',target=it.text,heardEl='#sHeard',btn='#sMic',key='speak'}={}){
-  const h=$(heardEl),b=$(btn);if(!SR){h.innerHTML='🎤 Mikrofon pintar tidak tersedia di browser ini. Pakai <b>Rekam Suaraku</b> lalu Ayah/Bunda dengarkan ya!';return}
+  const h=$(heardEl),b=$(btn);if(!SR&&!NATIVE){h.innerHTML='🎤 Mikrofon pintar tidak tersedia di browser ini. Pakai <b>Rekam Suaraku</b> lalu Ayah/Bunda dengarkan ya!';return}
   b.classList.add('listening');b.textContent=lang==='en-US'?'🎙️ Listening...':'🎙️ Mendengar...';h.innerHTML='Ayo ucapkan sekarang! 🗣️';Sfx.pop();
   try{const alts=await listen(lang);b.classList.remove('listening');b.textContent=lang==='en-US'?'🎤 Say it!':'🎤 Ucapkan';
     if(!alts.length){h.innerHTML='Aku belum dengar... Ayo lebih keras sedikit ya! 📢';mascotSay(lang==='en-US'?'Ayo coba lagi, lebih keras ya!':'Aku belum dengar, ayo coba lagi ya!');return}
@@ -952,7 +962,7 @@ INIT.rewards=()=>{const d=store.data,unl=Math.min(STICKERS.length,Math.floor(d.s
    <h3 class="sec">🎁 Album Stiker</h3><div class="stickers">${STICKERS.map((s,i)=>`<div class="sticker ${i<unl?'':'locked'}">${i<unl?s:'🔒'}</div>`).join('')}</div>
    <h3 class="sec">⚙️ Untuk Ayah & Bunda</h3>
    <div class="row" style="justify-content:flex-start"><label style="font-size:18px">Nama anak: </label><input class="name" id="nameIn" maxlength="20" value="${esc(d.name)}"><button class="btn green" id="nameSave">Simpan</button></div>
-   <p class="muted" style="font-size:15px">💡 Mikrofon dipakai untuk latihan bicara (hanya di perangkat ini, tidak disimpan). Suara terbaik di Google Chrome.</p>
+   <p class="muted" style="font-size:15px">💡 Mikrofon dipakai untuk latihan bicara (hanya di perangkat ini, tidak disimpan). Di browser, suara terbaik di Google Chrome. Di aplikasi Android, suara memakai Google Text-to-Speech.</p>
    <button class="btn red" id="resetBtn" style="margin-top:6px">🔄 Mulai dari awal</button>`;
   $$('.sticker:not(.locked)',b).forEach(s=>s.onclick=()=>{Sfx.pop();s.classList.remove('bounce');void s.offsetWidth;s.classList.add('bounce')});
   $('#nameSave').onclick=()=>{d.name=$('#nameIn').value.trim()||'Jagoan';store.save();setHello();mascotSay(`Halo ${d.name}!`)};
@@ -975,7 +985,7 @@ $('#mascot').innerHTML=MASCOT;$('#splashMascot').innerHTML=MASCOT;$('#logoIcon')
 buildSky();renderStars();setHello();updSound();$('#tipTxt').textContent=pick(TIPS);
 $('#startBtn').onclick=()=>{Sfx.c&&Sfx.c.resume&&Sfx.c.resume();Sfx.good();const sp=$('#splash');sp.style.transition='opacity .4s';sp.style.opacity='0';setTimeout(()=>sp.remove(),400);
   history.replaceState({s:'home'},'');mascotSay(`Assalamu'alaikum ${store.data.name}! Aku Lz. Mau belajar apa hari ini?`)};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
