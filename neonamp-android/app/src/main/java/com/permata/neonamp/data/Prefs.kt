@@ -65,4 +65,9 @@ object Prefs {
     fun setCaption(m: CaptionMode) { _caption.value = m; sp.edit().putString("caption", m.name).apply() }
     fun setVolumeStabilizer(on: Boolean) { _volumeStabilizer.value = on; sp.edit().putBoolean("vol_stab", on).apply() }
     fun setStability(s: StreamStability) { _stability.value = s; sp.edit().putString("stability", s.name).apply() }
+
+    // ---------- Lanjutkan podcast / ceramah panjang dari posisi terakhir ----------
+    fun resumeOf(id: String): Long = sp.getLong("resume_$id", 0L)
+    fun saveResume(id: String, pos: Long) { sp.edit().putLong("resume_$id", pos).apply() }
+    fun clearResume(id: String) { sp.edit().remove("resume_$id").apply() }
 }

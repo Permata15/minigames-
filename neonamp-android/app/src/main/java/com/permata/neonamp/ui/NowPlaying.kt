@@ -136,7 +136,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onClose: () -> Unit) {
             } else Spacer(Modifier.size(48.dp))
         }
 
-        LcdPanel(ui)
+        LcdPanel(ui, onSpeed = vm::cycleSpeed)
 
         Spacer(Modifier.height(14.dp))
         ModeSwitch(listOf(if (track.wantVideo) "VIDEO" else "VISUAL", "LIRIK", "ANTREAN"), mode) { mode = it }
@@ -176,9 +176,11 @@ fun NowPlayingScreen(vm: PlayerViewModel, onClose: () -> Unit) {
 }
 
 /** Panel "LCD" ala Winamp: waktu besar bercahaya, judul berjalan, spektrum. */
+private fun speedLabel(s: Float) = String.format(java.util.Locale.US, "%.2f", s).trimEnd('0').trimEnd('.') + "x"
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LcdPanel(ui: PlayerUi) {
+private fun LcdPanel(ui: PlayerUi, onSpeed: () -> Unit) {
     val t = ui.track ?: return
     val glow = TextStyle(shadow = Shadow(Neon.Cyan, blurRadius = 18f))
     Column(
@@ -220,7 +222,11 @@ private fun LcdPanel(ui: PlayerUi) {
                 }
                 LcdTag(src, if (src == "STREAM" || src == "VIDEO") Neon.Magenta else Neon.Lime)
                 Spacer(Modifier.height(4.dp))
-                LcdTag(if (ui.shuffle) "SHUF" else "SEQ", Neon.Violet)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LcdTag(if (ui.shuffle) "SHUF" else "SEQ", Neon.Violet)
+                    // Kecepatan putar: ketuk untuk 1x → 1.25x → 1.5x → 1.75x → 2x → 0.75x
+                    LcdTag(speedLabel(ui.speed), if (ui.speed == 1f) Neon.Dim else Neon.Cyan, Modifier.clickable(onClick = onSpeed))
+                }
                 Spacer(Modifier.height(4.dp))
                 Text("-" + formatTime((ui.durationMs - ui.positionMs).coerceAtLeast(0)), color = Neon.Dim, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
@@ -231,6 +237,10 @@ private fun LcdPanel(ui: PlayerUi) {
             color = Neon.Text, fontFamily = FontFamily.Monospace, fontSize = 14.sp, maxLines = 1,
             modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
         )
+        if (t.genre != null) {
+            Spacer(Modifier.height(4.dp))
+            GenreTag(t)
+        }
         if (!t.wantVideo) {
             // Mode video: panel dibuat ringkas supaya video dapat ruang lebih besar
             Spacer(Modifier.height(10.dp))
@@ -240,10 +250,10 @@ private fun LcdPanel(ui: PlayerUi) {
 }
 
 @Composable
-private fun LcdTag(text: String, color: Color) {
+private fun LcdTag(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text, color = color, fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.border(1.dp, color.copy(alpha = 0.5f), HudShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+        modifier = modifier.border(1.dp, color.copy(alpha = 0.5f), HudShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
     )
 }
 

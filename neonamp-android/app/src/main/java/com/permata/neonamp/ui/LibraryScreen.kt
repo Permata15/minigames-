@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.permata.neonamp.data.Kind
+import com.permata.neonamp.data.Genres
 import com.permata.neonamp.data.Playlist
 import com.permata.neonamp.data.Track
 
@@ -71,8 +73,10 @@ private enum class SortMode(val label: String) { NEWEST("Terbaru"), TITLE("Judul
 /** Kelompok yang sedang dibuka: "all", "artists", "artist:<nama>", "pl:<id>". */
 private const val ALL = "all"
 private const val ARTISTS = "artists"
+private const val GENRES = "genres"
 
 private fun artistOf(t: Track) = t.artist.ifBlank { "Tanpa artis" }
+internal fun genreOf(t: Track) = t.genre ?: Genres.OTHER
 
 // ---------------- Tab: Audio offline ----------------
 @Composable
@@ -88,6 +92,8 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     var addToGroup by remember { mutableStateOf<Track?>(null) }
     var renaming by remember { mutableStateOf<Playlist?>(null) }
     var confirmDelete by remember { mutableStateOf<Playlist?>(null) }
+    var typeFilter by rememberSaveable { mutableStateOf("") }
+    var editGenre by remember { mutableStateOf<Track?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     val currentPlaylist = playlists.firstOrNull { "pl:${it.id}" == group }
@@ -99,18 +105,31 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     val base: List<Track> = when {
         currentPlaylist != null -> currentPlaylist.trackIds.mapNotNull { byId[it] }
         group.startsWith("artist:") -> library.filter { artistOf(it) == group.removePrefix("artist:") }
+        group.startsWith("genre:") -> library.filter { genreOf(it) == group.removePrefix("genre:") }
         else -> library
     }
+    // Jenis yang ada di daftar ini (Original, Cover, Remix, Sholawat, Episode, …)
+    val typesHere = remember(base) { base.mapNotNull { it.songType }.groupingBy { it }.eachCount().toList().sortedByDescending { it.second } }
+    if (typeFilter.isNotEmpty() && typesHere.none { it.first == typeFilter }) typeFilter = ""
     val q = query.trim()
-    val filtered = if (q.isEmpty()) base else base.filter {
-        it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true)
-    }
+    val filtered = base
+        .filter { typeFilter.isEmpty() || it.songType == typeFilter }
+        .filter {
+            q.isEmpty() || it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) ||
+                genreOf(it).contains(q, ignoreCase = true) || (it.songType?.contains(q, ignoreCase = true) == true)
+        }
     val shown = when (sort) {
         SortMode.NEWEST -> filtered
         SortMode.TITLE -> filtered.sortedBy { it.title.lowercase() }
         SortMode.ARTIST -> filtered.sortedWith(compareBy({ artistOf(it).lowercase() }, { it.title.lowercase() }))
         SortMode.LONGEST -> filtered.sortedByDescending { it.durationMs }
     }
+    val genres = remember(library) {
+        library.groupBy(::genreOf).toList()
+            .sortedWith(compareBy({ Genres.ALL.indexOf(it.first).let { i -> if (i < 0) 999 else i } }, { it.first }))
+    }
+    val religiCount = genres.firstOrNull { it.first == Genres.RELIGI }?.second?.size ?: 0
+    val podcastCount = genres.firstOrNull { it.first == Genres.PODCAST }?.second?.size ?: 0
     val artists = remember(library) {
         library.groupBy(::artistOf).map { (name, tracks) -> name to tracks }.sortedBy { it.first.lowercase() }
     }
@@ -143,6 +162,12 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { HudChip("SEMUA ${library.size}", group == ALL, { group = ALL }) }
+            item {
+                val inGenre = group == GENRES || (group.startsWith("genre:") && group != "genre:${Genres.RELIGI}" && group != "genre:${Genres.PODCAST}")
+                HudChip("GENRE ${genres.size}", inGenre, { group = GENRES })
+            }
+            item { HudChip("☪ RELIGI $religiCount", group == "genre:${Genres.RELIGI}", { group = "genre:${Genres.RELIGI}" }) }
+            item { HudChip("🎙 PODCAST $podcastCount", group == "genre:${Genres.PODCAST}", { group = "genre:${Genres.PODCAST}" }) }
             item { HudChip("ARTIS ${artists.size}", group == ARTISTS || group.startsWith("artist:"), { group = ARTISTS }) }
             items(playlists, key = { it.id }) { p ->
                 val count = p.trackIds.count { it in byId }
@@ -152,15 +177,16 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
         }
 
         // Judul grup aktif + aksi
-        if (currentPlaylist != null || group.startsWith("artist:")) {
+        if (currentPlaylist != null || group.startsWith("artist:") || group.startsWith("genre:")) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (currentPlaylist != null) Icons.Rounded.Folder else Icons.Rounded.Person, null, tint = Neon.Magenta, modifier = Modifier.size(18.dp))
+                if (group.startsWith("genre:")) Text(Genres.icon(group.removePrefix("genre:")), color = Neon.Magenta, fontSize = 16.sp)
+                else Icon(if (currentPlaylist != null) Icons.Rounded.Folder else Icons.Rounded.Person, null, tint = Neon.Magenta, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    currentPlaylist?.name ?: group.removePrefix("artist:"),
+                    currentPlaylist?.name ?: group.removePrefix("artist:").removePrefix("genre:"),
                     color = Neon.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
@@ -168,7 +194,9 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
                     IconButton(onClick = { renaming = currentPlaylist }) { Icon(Icons.Rounded.Edit, "Ubah nama grup", tint = Neon.Dim) }
                     IconButton(onClick = { confirmDelete = currentPlaylist }) { Icon(Icons.Rounded.Delete, "Hapus grup", tint = Neon.Dim) }
                 } else {
-                    IconButton(onClick = { group = ARTISTS }) { Icon(Icons.Rounded.Close, "Kembali ke daftar artis", tint = Neon.Dim) }
+                    IconButton(onClick = { group = if (group.startsWith("genre:")) GENRES else ARTISTS }) {
+                        Icon(Icons.Rounded.Close, "Kembali", tint = Neon.Dim)
+                    }
                 }
             }
         }
@@ -176,6 +204,23 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
         if (group == ARTISTS) {
             ArtistList(artists) { group = "artist:$it" }
             return@Column
+        }
+        if (group == GENRES) {
+            GenreList(genres) { group = "genre:$it" }
+            return@Column
+        }
+        // Filter jenis lagu
+        if (typesHere.size > 1) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 6.dp),
+            ) {
+                item { HudChip("SEMUA JENIS", typeFilter.isEmpty(), { typeFilter = "" }) }
+                items(typesHere, key = { it.first }) { (type, n) ->
+                    HudChip("${type.uppercase()} $n", typeFilter == type, { typeFilter = if (typeFilter == type) "" else type })
+                }
+            }
         }
 
         SectionBar(
@@ -215,6 +260,7 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
             TrackRow(track, ui.track?.id == track.id && ui.track?.wantVideo != true, onClick = { vm.playList(shown, index) }) {
                 LibraryTrackMenu(
                     inPlaylist = currentPlaylist,
+                    onGenre = { editGenre = track },
                     onAddToGroup = { addToGroup = track },
                     onRemoveFromGroup = { currentPlaylist?.let { vm.togglePlaylist(it.id, track) } },
                     onQueue = { vm.addToQueue(track) },
@@ -225,6 +271,15 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     }
 
     // ---------- Dialog ----------
+    editGenre?.let { t ->
+        GenreDialog(
+            track = t,
+            knownGenres = genres.map { it.first },
+            onSave = { g, type -> vm.setGenre(t, Kind.AUDIO, g, type); editGenre = null },
+            onAuto = { vm.setGenre(t, Kind.AUDIO, null, null); editGenre = null },
+            onDismiss = { editGenre = null },
+        )
+    }
     addToGroup?.let { track ->
         AddToGroupDialog(
             track, playlists,
@@ -258,6 +313,35 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
 }
 
 @Composable
+private fun GenreList(genres: List<Pair<String, List<Track>>>, onOpen: (String) -> Unit) {
+    if (genres.isEmpty()) {
+        EmptyState(Icons.Rounded.Category, "Belum ada genre", "Unduh beberapa lagu dulu; genre dikelompokkan otomatis.")
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.fillMaxSize()) {
+        items(genres, key = { it.first }) { (name, tracks) ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(HudShape(10.dp)).background(genreColor(name).copy(alpha = 0.15f))
+                        .border(1.dp, genreColor(name).copy(alpha = 0.6f), HudShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Text(Genres.icon(name), color = genreColor(name), fontSize = 22.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Neon.Text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val types = tracks.mapNotNull { it.songType }.distinct().take(3).joinToString(" · ")
+                    HudLabel("${tracks.size} LAGU · ${formatTime(tracks.sumOf { it.durationMs })}" + if (types.isNotEmpty()) " · ${types.uppercase()}" else "")
+                }
+                Text("›", color = Neon.Cyan, fontSize = 22.sp, modifier = Modifier.padding(end = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
 private fun ArtistList(artists: List<Pair<String, List<Track>>>, onOpen: (String) -> Unit) {
     if (artists.isEmpty()) {
         EmptyState(Icons.Rounded.Person, "Belum ada artis", "Unduh beberapa lagu dulu dari tab Cari.")
@@ -284,6 +368,7 @@ private fun ArtistList(artists: List<Pair<String, List<Track>>>, onOpen: (String
 @Composable
 private fun LibraryTrackMenu(
     inPlaylist: Playlist?,
+    onGenre: () -> Unit,
     onAddToGroup: () -> Unit,
     onRemoveFromGroup: () -> Unit,
     onQueue: () -> Unit,
@@ -293,6 +378,11 @@ private fun LibraryTrackMenu(
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreVert, "Menu lagu", tint = Neon.Dim) }
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Neon.PanelHi) {
+            DropdownMenuItem(
+                text = { Text("Atur genre & jenis…", color = Neon.Text) },
+                leadingIcon = { Icon(Icons.Rounded.Category, null, tint = Neon.Cyan) },
+                onClick = { open = false; onGenre() },
+            )
             DropdownMenuItem(
                 text = { Text("Masukkan ke grup…", color = Neon.Text) },
                 leadingIcon = { Icon(Icons.Rounded.Folder, null, tint = Neon.Cyan) },

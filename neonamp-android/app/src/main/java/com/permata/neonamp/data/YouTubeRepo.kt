@@ -40,11 +40,15 @@ object YouTubeRepo {
     private const val CACHE_MS = 3 * 60 * 60 * 1000L // URL googlevideo berlaku ~6 jam
 
     /** Sumber pencarian. "Lagu" memakai katalog YouTube Music (rekaman resmi, audio bagus). */
-    enum class Filter(val label: String, val contentFilter: String) {
+    enum class Filter(val label: String, val contentFilter: String, val hint: String?) {
         SONGS("Lagu", "music_songs"),
         VIDEOS("Video", "videos"),
         MUSIC_VIDEOS("Video Musik", "music_videos"),
-        ALL("Semua", "all"),
+        RELIGI("Religi", "videos", hint = " religi"),
+        PODCAST("Podcast", "videos", hint = " podcast"),
+        ALL("Semua", "all");
+
+        constructor(label: String, contentFilter: String) : this(label, contentFilter, null)
     }
 
     class SearchPage(
@@ -56,10 +60,21 @@ object YouTubeRepo {
     }
 
     suspend fun search(query: String, filter: Filter = Filter.VIDEOS): SearchPage = withContext(Dispatchers.IO) {
-        val handler = yt.searchQHFactory.fromQuery(query, listOf(filter.contentFilter), "")
+        // Sumber Religi/Podcast: tambahkan kata kunci bila belum ada di pencarian.
+        val q = filter.hint?.let { h ->
+            val already = Genres.classify(query, "", 0).genre == (if (filter == Filter.RELIGI) Genres.RELIGI else Genres.PODCAST)
+            if (already || query.contains(h.trim(), ignoreCase = true)) query else query + h
+        } ?: query
+        val handler = yt.searchQHFactory.fromQuery(q, listOf(filter.contentFilter), "")
         val info = SearchInfo.getInfo(yt, handler)
         SearchPage(toTracks(info.relatedItems), handler, info.nextPage?.takeIf { Page.isValid(it) })
     }
+
+    /** Kategori & tag YouTube, untuk pengelompokan otomatis yang lebih akurat. */
+    fun metaBlocking(videoId: String): Pair<String?, List<String>> = runCatching {
+        val info = infoBlocking(videoId)
+        info.category to info.tags
+    }.getOrDefault(null to emptyList())
 
     /** Halaman hasil berikutnya (gulir terus = pencarian lebih luas). */
     suspend fun more(page: SearchPage): SearchPage = withContext(Dispatchers.IO) {
@@ -79,14 +94,16 @@ object YouTubeRepo {
         .mapNotNull { item ->
             val id = runCatching { yt.streamLHFactory.getId(item.url) }.getOrNull()
                 ?: return@mapNotNull null
-            Track(
-                id = "yt:$id",
-                title = item.name,
-                artist = (item.uploaderName ?: "").removeSuffix(" - Topic"),
-                durationMs = item.duration * 1000L,
-                artworkUrl = bestImage(item.thumbnails),
-                source = Source.YOUTUBE,
-                pageUrl = item.url,
+            Genres.applyAuto(
+                Track(
+                    id = "yt:$id",
+                    title = item.name,
+                    artist = (item.uploaderName ?: "").removeSuffix(" - Topic"),
+                    durationMs = item.duration * 1000L,
+                    artworkUrl = bestImage(item.thumbnails),
+                    source = Source.YOUTUBE,
+                    pageUrl = item.url,
+                )
             )
         }
 
@@ -96,7 +113,7 @@ object YouTubeRepo {
     suspend fun fromUrl(url: String): Track = withContext(Dispatchers.IO) {
         val info = StreamInfo.getInfo(yt, url)
         remember(info)
-        Track(
+        Genres.applyAuto(Track(
             id = "yt:${info.id}",
             title = info.name,
             artist = info.uploaderName ?: "",
@@ -104,7 +121,7 @@ object YouTubeRepo {
             artworkUrl = bestImage(info.thumbnails),
             source = Source.YOUTUBE,
             pageUrl = info.url,
-        )
+        ), info.category, info.tags)
     }
 
     /** Lupakan link lama (misal setelah ditolak 403) supaya diambil ulang. */

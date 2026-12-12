@@ -8,6 +8,8 @@ Fitur:
 - **6 mode tampilan** bergaya HUD robot: Mecha Unit, Neon Cyber, Synthwave Sunset, Aurora, Winamp Classic, Sakura Night (ikon palet di kanan atas). Maskot kepala robot beranimasi, panel bersudut armor, tombol heksagon.
 - **Pencarian luas**: sumber Lagu (YouTube Music), Video, Video Musik, atau Semua; saran kata kunci; gulir terus untuk hasil berikutnya; Shorts disaring.
 - **Kualitas**: audio Terbaik (bitrate tertinggi, Opus ±160 kbps) / Standar AAC / Hemat; video sampai 1080p (ikon ⚙ di kanan atas).
+- **Genre & jenis otomatis**: setiap lagu dikelompokkan otomatis (Pop, Rock, Dangdut, Religi, Podcast, K-Pop, EDM/DJ, Indie, dll.) dan jenisnya (Original, Cover, Remix, Live, Akustik, Sholawat, Murottal, Ceramah, Episode, dll.) dari judul, channel, durasi, serta kategori & tag YouTube; bisa diatur manual atau dikembalikan ke otomatis.
+- **Religi & Podcast**: pintasan di tab Audio/Video dan sumber pencarian khusus; podcast/kajian panjang dilanjutkan dari posisi terakhir; kecepatan putar 0.75x–2x.
 - **Tab Audio**: cari di lagu offline, kelompokkan ke grup buatan sendiri, lihat per artis, urutkan (terbaru, judul, artis, durasi).
 - **Unduh untuk offline** — audio (m4a), sampul, dan lirik disimpan di penyimpanan aplikasi; tab **Offline**.
 - **Musik di HP** — pindai MP3/FLAC/M4A yang sudah ada di perangkat (tab **Di HP**).

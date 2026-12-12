@@ -103,8 +103,10 @@ class DownloadManager(
                     val cover = track.artworkUrl?.let { saveCover(it, File(lib.dir, "$videoId.jpg")) }
                     runCatching { Lyrics.fetchAndCache(track, lib.lyricsDir) }
 
+                    // Genre & jenis otomatis dari kategori + tag YouTube (kecuali sudah diatur manual)
+                    val (category, tags) = YouTubeRepo.metaBlocking(videoId)
                     lib.add(
-                        track.copy(
+                        Genres.applyAuto(track, category, tags).copy(
                             localPath = audioFile.absolutePath,
                             videoPath = videoFile?.absolutePath,
                             subtitlePath = subFile?.absolutePath,

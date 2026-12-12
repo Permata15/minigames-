@@ -16,7 +16,7 @@ object LocalMusic {
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.ALBUM_ID,
-        )
+        ) + if (android.os.Build.VERSION.SDK_INT >= 30) arrayOf(MediaStore.Audio.Media.GENRE) else emptyArray()
         val result = mutableListOf<Track>()
         context.contentResolver.query(
             uri, projection,
@@ -28,13 +28,15 @@ object LocalMusic {
             val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val albumCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val genreCol = if (android.os.Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.GENRE) else -1
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 val content = ContentUris.withAppendedId(uri, id)
                 val art = ContentUris.withAppendedId(
                     android.net.Uri.parse("content://media/external/audio/albumart"), c.getLong(albumCol)
                 )
-                result += Track(
+                val fileGenre = if (genreCol >= 0) c.getString(genreCol)?.takeIf { it.isNotBlank() } else null
+                result += Genres.applyAuto(Track(
                     id = "local:$id",
                     title = c.getString(titleCol) ?: "Tanpa judul",
                     artist = c.getString(artistCol)?.takeIf { it != "<unknown>" } ?: "",
@@ -42,7 +44,7 @@ object LocalMusic {
                     artworkUrl = art.toString(),
                     source = Source.LOCAL,
                     localPath = content.toString(),
-                )
+                ), fileGenre = fileGenre)
             }
         }
         result

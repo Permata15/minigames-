@@ -12,8 +12,8 @@ android {
         applicationId = "com.permata.neonamp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     // Kunci tetap (disimpan di repo) supaya setiap APK baru bisa dipasang menimpa versi lama.
@@ -90,4 +90,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

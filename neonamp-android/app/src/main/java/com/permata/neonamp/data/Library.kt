@@ -17,7 +17,10 @@ class Library(context: Context, name: String) {
     val lyricsDir = File(context.filesDir, "lyrics").apply { mkdirs() }
     private val file = File(context.filesDir, if (name == "music") "library.json" else "$name.json")
 
-    private val _tracks = MutableStateFlow(load())
+    private val _tracks = MutableStateFlow(load().let { list ->
+        // Lagu lama yang belum punya genre → kelompokkan otomatis sekali, lalu simpan.
+        if (list.any { it.genre == null }) list.map { if (it.genre == null) Genres.applyAuto(it) else it }.also(::save) else list
+    })
     val tracks: StateFlow<List<Track>> = _tracks.asStateFlow()
 
     private fun exists(path: String?) = path == null || File(path).exists()
@@ -38,6 +41,11 @@ class Library(context: Context, name: String) {
 
     fun add(track: Track) {
         _tracks.update { list -> (listOf(track) + list.filterNot { it.id == track.id }).also(::save) }
+    }
+
+    /** Ganti data lagu (mis. genre/jenis diatur manual). */
+    fun update(track: Track) {
+        _tracks.update { list -> list.map { if (it.id == track.id) track else it }.also(::save) }
     }
 
     fun remove(track: Track) {

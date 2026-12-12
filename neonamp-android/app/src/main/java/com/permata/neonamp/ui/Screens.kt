@@ -104,6 +104,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Tune
 import com.permata.neonamp.data.YouTubeRepo
+import com.permata.neonamp.data.Genres
+import androidx.compose.material.icons.rounded.Category
 
 @Composable
 fun NeonAmpRoot(vm: PlayerViewModel) {
@@ -362,6 +364,8 @@ private fun SearchTab(vm: PlayerViewModel, ui: PlayerUi) {
                         YouTubeRepo.Filter.SONGS -> "♪ LAGU · YT MUSIC"
                         YouTubeRepo.Filter.VIDEOS -> "▶ VIDEO"
                         YouTubeRepo.Filter.MUSIC_VIDEOS -> "◉ VIDEO MUSIK"
+                        YouTubeRepo.Filter.RELIGI -> "☪ RELIGI"
+                        YouTubeRepo.Filter.PODCAST -> "🎙 PODCAST"
                         YouTubeRepo.Filter.ALL -> "✦ SEMUA"
                     },
                     selected = f == filter,
@@ -526,8 +530,29 @@ fun DownloadButton(progress: Float?, offline: Boolean, icon: ImageVector, onDown
 // ---------------- Tab: Video offline ----------------
 @Composable
 private fun VideoTab(vm: PlayerViewModel, ui: PlayerUi) {
-    val library by vm.videoLibrary.collectAsStateWithLifecycle()
+    val all by vm.videoLibrary.collectAsStateWithLifecycle()
+    var genre by rememberSaveable { mutableStateOf("") }
+    var editGenre by remember { mutableStateOf<Track?>(null) }
+    val genres = remember(all) { all.groupBy(::genreOf).mapValues { it.value.size }.toList().sortedByDescending { it.second } }
+    val library = if (genre.isEmpty()) all else all.filter { genreOf(it) == genre }
+    editGenre?.let { t ->
+        GenreDialog(
+            t, genres.map { it.first },
+            onSave = { g, type -> vm.setGenre(t, Kind.VIDEO, g, type); editGenre = null },
+            onAuto = { vm.setGenre(t, Kind.VIDEO, null, null); editGenre = null },
+            onDismiss = { editGenre = null },
+        )
+    }
     Column(Modifier.fillMaxSize()) {
+        if (genres.size > 1 || genres.any { it.first == Genres.RELIGI || it.first == Genres.PODCAST }) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HudChip("SEMUA ${all.size}", genre.isEmpty(), { genre = "" })
+                genres.forEach { (g, n) -> HudChip("${Genres.icon(g)} ${g.uppercase()} $n", genre == g, { genre = if (genre == g) "" else g }) }
+            }
+        }
         SectionBar("${library.size} video offline", enabled = library.isNotEmpty(),
             onPlayAll = { vm.playList(library, 0, video = true) },
             onShuffle = { vm.playList(library.shuffled(), 0, video = true) })
@@ -545,6 +570,7 @@ private fun VideoTab(vm: PlayerViewModel, ui: PlayerUi) {
                     onClick = { vm.playList(library, index, video = true) },
                     onAudioOnly = { vm.playList(library, index, video = false) },
                     onDelete = { vm.deleteOffline(t, Kind.VIDEO) },
+                    onGenre = { editGenre = t },
                 )
             }
         }
@@ -552,7 +578,7 @@ private fun VideoTab(vm: PlayerViewModel, ui: PlayerUi) {
 }
 
 @Composable
-private fun VideoCard(t: Track, active: Boolean, onClick: () -> Unit, onAudioOnly: () -> Unit, onDelete: () -> Unit) {
+private fun VideoCard(t: Track, active: Boolean, onClick: () -> Unit, onAudioOnly: () -> Unit, onDelete: () -> Unit, onGenre: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -576,8 +602,12 @@ private fun VideoCard(t: Track, active: Boolean, onClick: () -> Unit, onAudioOnl
         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(t.title, color = if (active) Neon.Cyan else Neon.Text, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                Text(t.artist, color = Neon.Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GenreTag(t)
+                    Text(t.artist, color = Neon.Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
+            IconButton(onClick = onGenre) { Icon(Icons.Rounded.Category, "Atur genre & jenis", tint = Neon.Dim) }
             IconButton(onClick = onAudioOnly) { Icon(Icons.Rounded.Headphones, "Putar audio saja", tint = Neon.Dim) }
             IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, "Hapus", tint = Neon.Dim) }
         }
@@ -669,6 +699,7 @@ fun TrackRow(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SourceTag(track)
+                GenreTag(track)
                 badges()
                 Text(
                     listOf(track.artist, formatTime(track.durationMs)).filter { it.isNotBlank() }.joinToString(" • "),

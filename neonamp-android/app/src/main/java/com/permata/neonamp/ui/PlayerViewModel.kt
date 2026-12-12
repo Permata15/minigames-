@@ -11,6 +11,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.permata.neonamp.NeonAmpApp
 import com.permata.neonamp.data.Kind
+import com.permata.neonamp.data.Genres
 import com.permata.neonamp.data.AudioQuality
 import com.permata.neonamp.data.Prefs
 import com.permata.neonamp.data.CaptionMode
@@ -42,6 +43,7 @@ data class PlayerUi(
     val hasNext: Boolean = false,
     val queue: List<Track> = emptyList(),
     val queueIndex: Int = -1,
+    val speed: Float = 1f,
 )
 
 sealed interface LyricsState {
@@ -52,6 +54,7 @@ sealed interface LyricsState {
 }
 
 private const val TAG = "NeonAmpTest"
+private const val LONG_MS = 20 * 60_000L
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val neon = app as NeonAmpApp
@@ -102,6 +105,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             while (true) {
                 controller?.let { p ->
                     _ui.update { it.copy(positionMs = p.currentPosition, durationMs = duration(p)) }
+                    if (tick % 20 == 0 && p.isPlaying) rememberPosition(p)
                     if (++tick % 20 == 0 && p.isPlaying) {
                         android.util.Log.i(TAG, "playing pos=${p.currentPosition} dur=${p.duration} video=${p.videoSize.width}x${p.videoSize.height} id=${p.currentMediaItem?.mediaId} cap=${Subtitles.at(_cues.value, p.currentPosition)?.replace('\n', ' ') ?: "-"}")
                     }
@@ -177,6 +181,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             hasNext = p.hasNextMediaItem(),
             queue = queue,
             queueIndex = p.currentMediaItemIndex,
+            speed = p.playbackParameters.speed,
         )
         if (track?.id != lyricsFor) loadLyrics(track)
         val subKey = track?.takeIf { it.wantVideo }?.id
@@ -243,7 +248,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { YouTubeRepo.fromUrl(url) }
                 .onSuccess { t ->
-                    android.util.Log.i(TAG, "test resolved ${t.id} '${t.title}'")
+                    android.util.Log.i(TAG, "test resolved ${t.id} '${t.title}' genre=${t.genre} type=${t.songType}")
                     when (download) {
                         "audio" -> download(t, Kind.AUDIO)
                         "video" -> download(t, Kind.VIDEO)
@@ -281,10 +286,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Podcast/ceramah panjang (>20 menit): simpan posisi agar bisa dilanjutkan nanti. */
+    private fun rememberPosition(p: Player) {
+        val id = Track.fromMediaItem(p.currentMediaItem)?.id ?: return
+        val dur = p.duration
+        if (dur < LONG_MS) return
+        if (p.currentPosition > dur - 60_000) Prefs.clearResume(id) else Prefs.saveResume(id, p.currentPosition)
+    }
+
     fun playList(list: List<Track>, index: Int, video: Boolean = false) {
         val c = controller ?: return
         val items: List<MediaItem> = list.map { resolveForPlay(it, video).toMediaItem() }
-        c.setMediaItems(items, index, 0L)
+        val first = list.getOrNull(index)
+        val resume = first?.let { Prefs.resumeOf(it.id) } ?: 0L
+        if (resume > 30_000) _message.value = "Melanjutkan dari ${formatTime(resume)}"
+        c.setMediaItems(items, index, resume)
         c.prepare()
         c.play()
     }
@@ -319,6 +335,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         c.replaceMediaItem(index, resolveForPlay(t, !t.wantVideo).toMediaItem())
         c.seekTo(index, pos)
         c.playWhenReady = wasPlaying
+    }
+
+    // ---------- Kecepatan putar (berguna untuk podcast & kajian) ----------
+    private val speeds = listOf(1f, 1.25f, 1.5f, 1.75f, 2f, 0.75f)
+    fun cycleSpeed() {
+        val c = controller ?: return
+        val cur = c.playbackParameters.speed
+        val next = speeds[(speeds.indexOfFirst { kotlin.math.abs(it - cur) < 0.01f } + 1).mod(speeds.size)]
+        c.setPlaybackSpeed(next)
+        _message.value = "Kecepatan ${next}x"
+    }
+
+    // ---------- Genre & jenis manual ----------
+    /** [genre] null = kembali ke pengelompokan otomatis. */
+    fun setGenre(track: Track, kind: Kind, genre: String?, type: String?) {
+        val lib = neon.downloads.library(kind)
+        val cur = lib.get(track.id) ?: return
+        val updated = if (genre == null) Genres.applyAuto(cur.copy(genreManual = false))
+        else cur.copy(genre = Genres.normalizeKnown(genre), songType = type, genreManual = true)
+        lib.update(updated)
+        _message.value = if (genre == null) "Genre kembali otomatis: ${updated.genre}" else "Disimpan: ${updated.genre} · ${updated.songType ?: "-"}"
     }
 
     fun next() { controller?.seekToNext() }

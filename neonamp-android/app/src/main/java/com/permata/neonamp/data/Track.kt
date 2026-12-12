@@ -27,6 +27,12 @@ data class Track(
     val videoPath: String? = null,
     /** File subtitle .vtt (video offline). */
     val subtitlePath: String? = null,
+    /** Genre (otomatis atau manual), mis. "Pop", "Religi", "Podcast". */
+    val genre: String? = null,
+    /** Jenis lagu, mis. "Original", "Cover", "Remix", "Sholawat", "Episode". */
+    val songType: String? = null,
+    /** true = genre/jenis diatur sendiri oleh pengguna (tidak ditimpa tebakan otomatis). */
+    val genreManual: Boolean = false,
     /** Putar dengan gambar video. Video & audio di-stream/disimpan terpisah lalu digabung saat diputar. */
     val wantVideo: Boolean = false,
 ) {
@@ -79,6 +85,9 @@ data class Track(
         put("videoPath", videoPath ?: "")
         put("wantVideo", wantVideo)
         put("subtitlePath", subtitlePath ?: "")
+        put("genre", genre ?: "")
+        put("songType", songType ?: "")
+        put("genreManual", genreManual)
     }
 
     companion object {
@@ -96,6 +105,9 @@ data class Track(
             videoPath = o.optString("videoPath").ifBlank { null },
             wantVideo = o.optBoolean("wantVideo", false),
             subtitlePath = o.optString("subtitlePath").ifBlank { null },
+            genre = o.optString("genre").ifBlank { null },
+            songType = o.optString("songType").ifBlank { null },
+            genreManual = o.optBoolean("genreManual", false),
         )
 
         fun fromMediaItem(item: MediaItem?): Track? {
