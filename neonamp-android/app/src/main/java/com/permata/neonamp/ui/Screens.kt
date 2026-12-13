@@ -236,7 +236,7 @@ private fun BottomNav(selected: Int, onSelect: (Int) -> Unit) {
                 selected = selected == i,
                 onClick = { onSelect(i) },
                 icon = { Icon(icon, label) },
-                label = { Text(label.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold) },
+                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Neon.Cyan,
                     selectedTextColor = Neon.Cyan,

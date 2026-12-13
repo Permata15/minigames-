@@ -9,6 +9,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,7 +36,16 @@ enum class Hero { WEB, IRON, GAMMA, STAR, BAT, STEEL }
 @Composable
 fun Mascot(playing: Boolean, modifier: Modifier = Modifier) {
     val hero = Neon.palette.hero
-    if (hero == null) RobotHead(playing, modifier) else HeroEmblem(hero, playing, modifier)
+    when {
+        hero != null -> HeroEmblem(hero, playing, modifier)
+        // Tema utama F&F Grooves: tampilkan logo
+        Neon.palette.key == "ffg" -> androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.permata.neonamp.R.drawable.ffg_logo), null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = modifier.clip(HudShape(6.dp)),
+        )
+        else -> RobotHead(playing, modifier)
+    }
 }
 
 @Composable
