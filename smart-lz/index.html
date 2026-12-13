@@ -266,6 +266,77 @@ input.name{font-family:inherit;font-size:20px;padding:10px 14px;border-radius:14
   #mascot{width:66px;height:78px}
   #bubble{right:80px;bottom:50px}
 }
+.g9{background:linear-gradient(135deg,#00c9ff,#1fbf8f)}
+.g10{background:linear-gradient(135deg,#fc5c7d,#6a82fb)}
+/* ---------- hubs & games ---------- */
+.gmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.gcard{position:relative;border-radius:var(--r-lg);padding:16px 12px;min-height:160px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25),0 14px 28px rgba(0,0,0,.25)}
+.gcard:active{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.gcard::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.14);left:-50px;top:-70px}
+.gcard .ic{position:absolute;top:10px;right:12px;font-size:56px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
+.gcard b{font-size:21px;line-height:1.1}.gcard small{font-size:14px;opacity:.92;margin-top:3px}
+.ghead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ghead b{flex:1;font-size:22px;color:var(--ink)}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.mini{min-width:48px;height:44px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:17px;font-weight:600;padding:0 12px;box-shadow:0 4px 0 #cfd6ee}
+.mini.on{background:var(--yellow);box-shadow:0 4px 0 #c99a00}
+.mini:active{transform:translateY(3px)}
+/* block builder */
+.bb{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:340px;margin:0 auto;padding:8px;border-radius:22px;background:linear-gradient(#bfe6ff,#eaf7ff);touch-action:manipulation}
+.bc{aspect-ratio:1;border-radius:9px;background:rgba(255,255,255,.55);cursor:pointer}
+.bc.f{box-shadow:inset 0 -7px 0 rgba(0,0,0,.2),inset 0 4px 0 rgba(255,255,255,.4)}
+.bc.new{animation:dropin .45s cubic-bezier(.3,1.3,.6,1)}
+@keyframes dropin{from{transform:translateY(calc(var(--d)*-110%));opacity:.6}}
+/* robot */
+.rbt{display:flex;flex-direction:column;align-items:center}
+.rbt svg{width:190px;height:auto;filter:drop-shadow(0 10px 10px rgba(0,0,0,.2))}
+.rbt .nm{font-size:24px;font-weight:700;color:var(--purple);margin-top:4px}
+.opsel{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
+.opsel .r{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:16px;padding:6px 8px;color:var(--ink)}
+.opsel .r b{flex:1;text-align:center;font-size:18px}
+.opsel .r button{width:44px;height:44px;border-radius:14px;background:#fff;box-shadow:0 4px 0 #cfd6ee;font-size:20px;color:var(--ink)}
+.opsel .r button:active{transform:translateY(3px)}
+/* piano */
+.keys{display:flex;gap:6px;height:min(44vh,290px);margin-top:8px}
+.key{flex:1;border-radius:14px 14px 22px 22px;background:var(--kc);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:manipulation;min-width:0}
+.key.lit{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.25);filter:brightness(1.25)}
+.key.next{outline:5px solid #fff;box-shadow:0 0 0 8px var(--yellow);animation:pulse 1s infinite;z-index:1}
+/* pixel art */
+.pxg{display:grid;gap:2px;margin:0 auto;width:min(100%,320px);touch-action:none;background:#dfe6fb;padding:2px;border-radius:12px}
+.pxg i{aspect-ratio:1;background:#fff;border-radius:4px;display:block}
+.pxg.small{width:132px;margin:0}
+.pxrow{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:10px}
+/* memory */
+.mgrid{display:grid;gap:10px}
+.mcard{aspect-ratio:1;border-radius:18px;background:linear-gradient(135deg,#8338ec,#3a86ff);color:#fff;font-size:34px;display:grid;place-items:center;box-shadow:0 5px 0 #4a1fa8;padding:0}
+.mcard .face{display:none;font-size:48px}
+.mcard.up{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cfd6ee;animation:flip .3s}
+.mcard.up .face{display:block}.mcard.up .back{display:none}
+.mcard.matched{background:#c9f7e3;box-shadow:0 5px 0 #10b981}
+@keyframes flip{from{transform:scaleX(.1)}}
+/* pattern */
+.seq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 18px}
+.seq span{font-size:46px;width:62px;height:62px;display:grid;place-items:center;background:var(--soft);border-radius:18px}
+.seq span.hole{background:#fff4c2;box-shadow:0 0 0 3px var(--yellow);animation:pulse 1.2s infinite}
+/* puzzle */
+.pz{display:grid;gap:3px;margin:8px auto;touch-action:manipulation}
+.pz.solved{gap:0}
+.pp{border-radius:10px;border:3px solid transparent;background-repeat:no-repeat;padding:0}
+.pp.ok{border-color:#10b981}
+.pp.sel{border-color:var(--yellow);transform:scale(.93);filter:brightness(1.15)}
+.pz.solved .pp{border-radius:0;border-color:transparent}
+.thumb{width:74px;height:74px;border-radius:12px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+/* balloons */
+.bsky{position:relative;height:min(58vh,460px);overflow:hidden;border-radius:24px;background:linear-gradient(#58c4ff,#d8f3ff);touch-action:manipulation}
+.bln{position:absolute;bottom:-130px;width:78px;height:112px;animation:rise linear forwards;z-index:2}
+.bi{position:relative;width:78px;height:96px;border-radius:50% 50% 47% 47%;display:grid;place-items:center;font-size:34px;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:inset -10px -10px 18px rgba(0,0,0,.15),inset 8px 8px 14px rgba(255,255,255,.35)}
+.bi::after{content:"";position:absolute;left:50%;bottom:-18px;width:2px;height:20px;background:rgba(0,0,0,.35)}
+.bi.pop{animation:popb .25s forwards}
+.bi.wig{animation:wig .4s}
+@keyframes rise{to{transform:translateY(var(--rise))}}
+@keyframes popb{to{scale:1.7;opacity:0}}
+@keyframes wig{20%,60%{rotate:-14deg}40%,80%{rotate:14deg}}
+.bover{position:absolute;inset:0;z-index:5;background:rgba(20,32,94,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:28px;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -302,6 +373,8 @@ input.name{font-family:inherit;font-size:20px;padding:10px 14px;border-radius:14
       <button class="tile g1" data-go="learn"><span class="ic">📚</span><b>Belajar</b><small>Huruf, angka, warna</small></button>
       <button class="tile g2" data-go="write"><span class="ic">✏️</span><b>Menulis</b><small>Ikuti garisnya</small></button>
       <button class="tile g3" data-go="draw"><span class="ic">🎨</span><b>Menggambar</b><small>Gambar & mewarnai</small></button>
+      <button class="tile g9" data-go="kreasi"><span class="ic">🛠️</span><b>Kreasi</b><small>Balok, robot, musik</small></button>
+      <button class="tile g10" data-go="game"><span class="ic">🧠</span><b>Game Pintar</b><small>Kartu, puzzle, balon</small></button>
       <button class="tile g4" data-go="good"><span class="ic">😇</span><b>Tiru Kebaikan</b><small>Jadi anak baik</small></button>
       <button class="tile g5" data-go="speak"><span class="ic">🗣️</span><b>Ayo Bicara</b><small>Latih ngomong</small></button>
       <button class="tile g6" data-go="english"><span class="ic">🇬🇧</span><b>English</b><small>Belajar Inggris</small></button>
@@ -379,6 +452,12 @@ input.name{font-family:inherit;font-size:20px;padding:10px 14px;border-radius:14
     <div class="tabs" id="prayTabs"></div>
     <div id="prayBody"></div>
   </section>
+
+  <!-- KREASI -->
+  <section class="screen" id="kreasi"><div id="kreasiBody"></div></section>
+
+  <!-- GAME PINTAR -->
+  <section class="screen" id="game"><div id="gameBody"></div></section>
 
   <!-- REWARDS -->
   <section class="screen" id="rewards">
@@ -493,6 +572,8 @@ const BADGES=[
   {k:'speak',e:'🗣️',n:'Jago Ngomong',d:'Latihan bicara 10x',need:10},
   {k:'english',e:'🌟',n:'English Star',d:'10 jawaban benar',need:10},
   {k:'pray',e:'🕌',n:'Hafiz Cilik',d:'Hafalan 3 doa/surat',need:3},
+  {k:'kreasi',e:'🛠️',n:'Kreator Cilik',d:'Berkreasi 8x',need:8},
+  {k:'game',e:'🧠',n:'Otak Cerdas',d:'Menang game 8x',need:8},
 ];
 const STICKERS=['🦖','🚀','🦁','🚒','🐯','⚽','🛸','🐳','🏎️','🦅','🐉','🤖','🦈','🚁','🏆','👑','🦕','🚜','🐼','🌋'];
 function renderStars(){$('#starCount').textContent=store.data.stars}
@@ -510,7 +591,7 @@ function celebrate(text){Confetti.burst();Sfx.good();return mascotSay(text)}
 const PRAISE=['Hebat!','Pintar sekali!','Keren!','Mantap!','Luar biasa!','Masya Allah, pintar!','Kamu jagoan!'];
 
 /* ---------- Router ---------- */
-const TITLES={home:'',learn:'📚 Belajar',write:'✏️ Menulis',draw:'🎨 Menggambar',good:'😇 Tiru Kebaikan',speak:'🗣️ Ayo Bicara',english:'🇬🇧 English',pray:'🕌 Doa & Ayat',rewards:'🏆 Hadiahku'};
+const TITLES={home:'',learn:'📚 Belajar',write:'✏️ Menulis',draw:'🎨 Menggambar',kreasi:'🛠️ Kreasi',game:'🧠 Game Pintar',good:'😇 Tiru Kebaikan',speak:'🗣️ Ayo Bicara',english:'🇬🇧 English',pray:'🕌 Doa & Ayat',rewards:'🏆 Hadiahku'};
 const INIT={};
 let current='home';
 function go(id){runToken++;Voice.stop();stopAudio();Rec.cancel();$('#bubble').classList.remove('show');
@@ -967,6 +1048,236 @@ INIT.rewards=()=>{const d=store.data,unl=Math.min(STICKERS.length,Math.floor(d.s
   $$('.sticker:not(.locked)',b).forEach(s=>s.onclick=()=>{Sfx.pop();s.classList.remove('bounce');void s.offsetWidth;s.classList.add('bounce')});
   $('#nameSave').onclick=()=>{d.name=$('#nameIn').value.trim()||'Jagoan';store.save();setHello();mascotSay(`Halo ${d.name}!`)};
   $('#resetBtn').onclick=()=>{if(confirm('Hapus semua bintang dan lencana?')){Object.assign(d,{stars:0,badges:{},progress:{},done:{}});store.save();renderStars();INIT.rewards()}}};
+
+/* =========================================================
+   9. KREASI & GAME PINTAR
+   ========================================================= */
+const HUB={
+  kreasi:{head:'Ayo Berkreasi! 🛠️',intro:'Mau bikin apa hari ini?',games:[
+    ['balok','🧱','Bangun Balok','Susun menara tinggi','g2'],
+    ['robot','🤖','Rakit Robot','Buat robot kerenmu','g6'],
+    ['musik','🎹','Piano Ajaib','Main musik & lagu','g5'],
+    ['pixel','👾','Gambar Kotak','Tiru gambar contoh','g4']]},
+  game:{head:'Game Pintar 🧠',intro:'Ayo asah otakmu!',games:[
+    ['memori','🃏','Kartu Kembar','Cari pasangan','g1'],
+    ['pola','🔁','Lanjutkan Pola','Apa selanjutnya?','g3'],
+    ['puzzle','🧩','Puzzle Gambar','Susun gambarnya','g9'],
+    ['sortir','🗂️','Pilah-Pilah','Masuk keranjang mana?','g7'],
+    ['suara','🐮','Suara Hewan','Tirukan suaranya','g8'],
+    ['balon','🎈','Pecahkan Balon','Angka, huruf, warna','g10']]}};
+const GAMES={};
+INIT.kreasi=()=>hubShow('kreasi');INIT.game=()=>hubShow('game');
+function hubShow(h){const cfg=HUB[h],el=$('#'+h+'Body');
+  el.innerHTML=`<div class="hello"><div><h2>${esc(cfg.head)}</h2><p>${esc(cfg.intro)}</p></div></div><div class="gmenu">${cfg.games.map(g=>`<button class="gcard ${g[4]}" data-k="${g[0]}"><span class="ic">${g[1]}</span><b>${esc(g[2])}</b><small>${esc(g[3])}</small></button>`).join('')}</div>`;
+  $$('.gcard',el).forEach(b=>b.onclick=()=>{Sfx.pop();hubOpen(h,b.dataset.k)})}
+function hubOpen(h,key){const tk=++runToken;Voice.stop();const g=HUB[h].games.find(x=>x[0]===key),el=$('#'+h+'Body');
+  el.innerHTML=`<div class="panel"><div class="ghead"><button class="btn gray" id="gBack">⬅ Menu</button><b>${g[1]} ${esc(g[2])}</b></div><div id="gArea"></div></div>`;
+  $('#gBack').onclick=()=>{Sfx.pop();runToken++;Voice.stop();hubShow(h)};
+  window.scrollTo({top:0});GAMES[key]($('#gArea'),tk)}
+function savePng(url){if(NATIVE&&NATIVE.saveImage)NATIVE.saveImage(url);else{const a=document.createElement('a');a.download='kreasi-smart-lz.png';a.href=url;document.body.appendChild(a);a.click();a.remove()}mascotSay('Karyamu sudah disimpan! 💾')}
+
+/* ---------- 🧱 Bangun Balok ---------- */
+GAMES.balok=el=>{const COLS=6,ROWS=8,PAL=['#ef476f','#ff8c42','#ffd23f','#06d6a0','#3a86ff','#8338ec','#ff5d8f','#92400e'];
+  let col=PAL[0],cols=Array.from({length:COLS},()=>[]),placed=0,hist=[];
+  el.innerHTML=`<div class="center muted" style="margin-bottom:8px">Tekan lajur untuk menjatuhkan balok 👇<br>Bangun menara setinggi-tingginya!</div><div class="bb" id="bb"></div><div class="colors" id="bbCols" style="margin:12px 0"></div>
+   <div class="row"><button class="btn gray" id="bbUndo">↩️ Hapus</button><button class="btn orange" id="bbClear">💥 Bongkar</button><button class="btn green" id="bbDone">⭐ Selesai!</button></div>`;
+  const colors=()=>{$('#bbCols').innerHTML=PAL.map(c=>`<button class="dot ${c===col?'on':''}" style="background:${c}" data-c="${c}"></button>`).join('');$$('#bbCols .dot').forEach(d=>d.onclick=()=>{Sfx.pop();col=d.dataset.c;colors()})};
+  const draw=nl=>{let h='';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=ROWS-1-r,v=cols[c][i];
+    h+=v?`<div class="bc f${nl&&nl.c===c&&nl.i===i?' new':''}" data-c="${c}" style="background:${v};--d:${r}"></div>`:`<div class="bc" data-c="${c}"></div>`}$('#bb').innerHTML=h};
+  $('#bb').onclick=e=>{const t=e.target.closest('.bc');if(!t)return;const c=+t.dataset.c;
+    if(cols[c].length>=ROWS){mascotSay('Wah, menaranya sudah penuh!');return}
+    cols[c].push(col);hist.push(c);placed++;Sfx.tone(260+cols[c].length*70,.12,'triangle',.12);draw({c,i:cols[c].length-1});
+    if(cols[c].length===ROWS){reward('kreasi');celebrate('Menaramu setinggi langit!')}else if(placed%10===0){reward('kreasi');mascotSay(pick(PRAISE))}};
+  $('#bbUndo').onclick=()=>{Sfx.pop();const c=hist.pop();if(c!==undefined){cols[c].pop();draw()}};
+  $('#bbClear').onclick=()=>{Sfx.oops();cols=Array.from({length:COLS},()=>[]);hist=[];draw()};
+  $('#bbDone').onclick=()=>{if(hist.length<5){mascotSay('Ayo tambah baloknya dulu ya! 🧱');return}reward('kreasi',2);celebrate('Wah, bangunanmu keren sekali!')};
+  colors();draw()};
+
+/* ---------- 🤖 Rakit Robot ---------- */
+const RCOL=[['#3a86ff','#1f55c4'],['#ef476f','#a8264a'],['#06d6a0','#08936f'],['#8338ec','#5419a8'],['#ff8c42','#b85a1d'],['#ffd23f','#c99a00']];
+const RNAMES=['Kilat','Bima','Roket','Zeno','Tobi','Dino','Petir','Turbo','Nova','Komet'];
+function robotSvg(s,wh=true){const [m,d]=RCOL[s.col];let o='';
+  if(s.acc===3)o+=`<circle cx="50" cy="82" r="12" fill="${d}"/><circle cx="150" cy="82" r="12" fill="${d}"/>`;
+  o+=`<line x1="62" y1="148" x2="30" y2="190" stroke="${d}" stroke-width="13" stroke-linecap="round"/><line x1="138" y1="148" x2="170" y2="190" stroke="${d}" stroke-width="13" stroke-linecap="round"/><circle cx="30" cy="192" r="10" fill="#ffd23f"/><circle cx="170" cy="192" r="10" fill="#ffd23f"/>`;
+  o+=[`<rect x="72" y="204" width="20" height="34" rx="6" fill="${d}"/><rect x="108" y="204" width="20" height="34" rx="6" fill="${d}"/><rect x="62" y="236" width="38" height="14" rx="7" fill="#13235e"/><rect x="100" y="236" width="38" height="14" rx="7" fill="#13235e"/>`,
+    `<circle cx="74" cy="232" r="19" fill="#13235e"/><circle cx="74" cy="232" r="8" fill="#9ca3af"/><circle cx="126" cy="232" r="19" fill="#13235e"/><circle cx="126" cy="232" r="8" fill="#9ca3af"/>`,
+    `<polyline points="82,204 66,214 98,224 66,234 98,246" fill="none" stroke="${d}" stroke-width="7" stroke-linejoin="round"/><polyline points="118,204 134,214 102,224 134,234 102,246" fill="none" stroke="${d}" stroke-width="7" stroke-linejoin="round"/>`,
+    `<polygon points="70,204 130,204 120,226 80,226" fill="${d}"/><polygon points="82,226 118,226 100,260" fill="#ff8c42"/><polygon points="90,226 110,226 100,246" fill="#ffd23f"/>`][s.legs];
+  o+=`<rect x="88" y="114" width="24" height="20" fill="${d}"/>`;
+  o+=[`<rect x="58" y="128" width="84" height="76" rx="16" fill="${m}" stroke="${d}" stroke-width="4"/>`,`<ellipse cx="100" cy="166" rx="48" ry="40" fill="${m}" stroke="${d}" stroke-width="4"/>`,`<polygon points="64,128 136,128 152,204 48,204" fill="${m}" stroke="${d}" stroke-width="4" stroke-linejoin="round"/>`][s.body];
+  o+=`<circle cx="100" cy="152" r="7" fill="#ffd23f"/><circle cx="80" cy="178" r="6" fill="#fff" opacity=".85"/><circle cx="120" cy="178" r="6" fill="#ef476f"/>`;
+  o+=[`<rect x="55" y="45" width="90" height="70" rx="22" fill="${m}" stroke="${d}" stroke-width="4"/>`,`<rect x="55" y="45" width="90" height="70" rx="6" fill="${m}" stroke="${d}" stroke-width="4"/>`,`<circle cx="100" cy="80" r="42" fill="${m}" stroke="${d}" stroke-width="4"/>`,`<rect x="62" y="34" width="76" height="90" rx="16" fill="${m}" stroke="${d}" stroke-width="4"/>`][s.head];
+  const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+1}" r="${r*.5}" fill="#13235e"/>`;
+  o+=[eye(82,80,11)+eye(118,80,11),eye(100,80,17),eye(78,80,8)+eye(100,80,8)+eye(122,80,8)][s.eyes];
+  o+=`<path d="M84 103 Q100 115 116 103" stroke="#13235e" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if(s.acc===1)o+=`<line x1="100" y1="${s.head===3?34:s.head===2?38:45}" x2="100" y2="12" stroke="${d}" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="10" r="9" fill="#ffd23f" stroke="${d}" stroke-width="3"/>`;
+  if(s.acc===2)o+=`<rect x="68" y="${s.head===3?12:s.head===2?14:22}" width="64" height="24" rx="6" fill="${d}"/><rect x="54" y="${s.head===3?32:s.head===2?34:42}" width="92" height="8" rx="4" fill="${d}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 264"${wh?' width="400" height="528"':''}>${o}</svg>`}
+GAMES.robot=el=>{const CATS=[['head','Kepala',4],['eyes','Mata',3],['body','Badan',3],['legs','Kaki',4],['acc','Hiasan',4]],ACCN=['Polos','Antena','Topi','Telinga'];
+  const s={head:0,eyes:0,body:0,legs:1,acc:1,col:0};let name=pick(RNAMES);
+  el.innerHTML=`<div class="rbt"><div id="rSvg"></div><div class="nm" id="rName"></div></div><div class="colors" id="rCols" style="margin:10px 0"></div><div class="opsel" id="rOps"></div>
+   <div class="row"><button class="btn purple" id="rRand">🎲 Acak</button><button class="btn green" id="rDone">✅ Selesai</button><button class="btn gray" id="rSave">💾 Simpan</button></div>`;
+  const paint=bounce=>{$('#rSvg').innerHTML=robotSvg(s,false);$('#rName').textContent='Robo-'+name;if(bounce){const v=$('#rSvg');v.classList.remove('bounce');void v.offsetWidth;v.classList.add('bounce')}
+    $('#rCols').innerHTML=RCOL.map((c,i)=>`<button class="dot ${i===s.col?'on':''}" style="background:${c[0]}" data-i="${i}"></button>`).join('');
+    $$('#rCols .dot').forEach(d=>d.onclick=()=>{Sfx.pop();s.col=+d.dataset.i;paint(true)});
+    $('#rOps').innerHTML=CATS.map(([k,l,n])=>`<div class="r"><button data-k="${k}" data-d="-1">◀</button><b>${l}${k==='acc'?': '+ACCN[s.acc]:''}</b><button data-k="${k}" data-d="1">▶</button></div>`).join('');
+    $$('#rOps button').forEach(b=>b.onclick=()=>{const c=CATS.find(x=>x[0]===b.dataset.k);s[c[0]]=(s[c[0]]+ +b.dataset.d+c[2])%c[2];Sfx.pop();paint(true)})};
+  $('#rRand').onclick=()=>{Sfx.good();CATS.forEach(([k,,n])=>s[k]=Math.random()*n|0);s.col=Math.random()*RCOL.length|0;name=pick(RNAMES);paint(true)};
+  $('#rDone').onclick=()=>{reward('kreasi',2);Confetti.burst();Sfx.good();mascotSay(`Halo! Aku Robo ${name}! Terima kasih sudah membuatku!`)};
+  $('#rSave').onclick=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=400;c.height=528;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,528);x.drawImage(img,0,0,400,528);savePng(c.toDataURL('image/png'))};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(robotSvg(s,true))};
+  paint(false)};
+
+/* ---------- 🎹 Piano Ajaib ---------- */
+GAMES.musik=el=>{const N=[['Do',261.63,'#ef476f'],['Re',293.66,'#ff8c42'],['Mi',329.63,'#e0a800'],['Fa',349.23,'#06b886'],['Sol',392,'#1fa6a6'],['La',440,'#3a86ff'],['Si',493.88,'#8338ec'],['Do',523.25,'#ff5d8f']];
+  const SONGS=[['⭐ Bintang Kecil',[0,0,4,4,5,5,4,3,3,2,2,1,1,0]],['🐑 Si Domba',[2,1,0,1,2,2,2,1,1,1,2,4,4]],['🪜 Tangga Nada',[0,1,2,3,4,5,6,7,6,5,4,3,2,1,0]]];
+  let mode='bebas',si=0,pos=0;
+  const play=i=>{const f=N[i][1];Sfx.tone(f,.8,'triangle',.24);Sfx.tone(f*2,.45,'sine',.06)};
+  const render=()=>{const song=SONGS[si][1];
+    el.innerHTML=`<div class="chiprow"><button class="mini ${mode==='bebas'?'on':''}" data-m="bebas">🎹 Main Bebas</button><button class="mini ${mode==='lagu'?'on':''}" data-m="lagu">🎵 Ikuti Lagu</button></div>
+     ${mode==='lagu'?`<div class="chiprow">${SONGS.map((x,i)=>`<button class="mini ${i===si?'on':''}" data-s="${i}" style="font-size:15px">${x[0]}</button>`).join('')}</div><div class="center" style="font-size:19px;font-weight:600" id="mSt"></div>`:'<div class="center muted">Tekan tombol warna-warni untuk bermain musik! 🎶</div>'}
+     <div class="keys">${N.map((n,i)=>`<button class="key ${mode==='lagu'&&song[pos]===i?'next':''}" data-i="${i}" style="--kc:${n[2]}">${n[0]}</button>`).join('')}</div>`;
+    const st=$('#mSt');if(st)st.textContent=`Tekan tombol yang bercahaya! (${pos}/${song.length})`;
+    $$('.chiprow [data-m]',el).forEach(b=>b.onclick=()=>{Sfx.pop();mode=b.dataset.m;pos=0;render()});
+    $$('.chiprow [data-s]',el).forEach(b=>b.onclick=()=>{Sfx.pop();si=+b.dataset.s;pos=0;render()});
+    $$('.key',el).forEach(k=>k.onpointerdown=e=>{e.preventDefault();const i=+k.dataset.i;play(i);k.classList.add('lit');setTimeout(()=>k.classList.remove('lit'),160);
+      if(mode!=='lagu')return;
+      if(i===song[pos]){pos++;if(pos>=song.length){pos=0;reward('kreasi',2);celebrate('Hebat! Kamu bisa memainkan lagunya!');setTimeout(render,50)}else{$$('.key',el).forEach(x=>x.classList.toggle('next',+x.dataset.i===song[pos]));$('#mSt').textContent=`Tekan tombol yang bercahaya! (${pos}/${song.length})`}}
+      else mascotSay('Coba tombol yang bercahaya ya! ✨',false)})};
+  render()};
+
+/* ---------- 👾 Gambar Kotak ---------- */
+const PXPAL={R:'#ef476f',O:'#ff8c42',Y:'#ffd23f',G:'#06d6a0',B:'#3a86ff',P:'#8338ec',K:'#1d2557',S:'#cbd5e1',N:'#92400e',I:'#ff5d8f'};
+const PXSAMPLES=[['Hati ❤️',['.R..R.','RRRRRR','RRRRRR','.RRRR.','..RR..','......']],['Roket 🚀',['..SS..','.SSSS.','.SBBS.','RSSSSR','R.OO.R','..YY..']],['Mobil 🚗',['......','..RR..','.RBBR.','RRRRRR','.K..K.','......']],['Bintang ⭐',['..YY..','YYYYYY','.YYYY.','.YYYY.','YY..YY','......']]];
+GAMES.pixel=(el,tk)=>{let mode='contoh',si=0,color='R',grid=[];const N=()=>mode==='contoh'?6:8;
+  const reset=()=>{grid=Array.from({length:N()},()=>Array(N()).fill('.'))};
+  const cells=(g,small)=>g.map(r=>[...r].map(c=>`<i style="${c!=='.'?`background:${PXPAL[c]}`:''}"></i>`).join('')).join('');
+  const render=()=>{reset();const n=N();
+    el.innerHTML=`<div class="chiprow"><button class="mini ${mode==='contoh'?'on':''}" data-m="contoh">👀 Tiru Contoh</button><button class="mini ${mode==='bebas'?'on':''}" data-m="bebas">🎨 Bebas</button></div>
+     ${mode==='contoh'?`<div class="pxrow"><div class="center"><div class="muted" style="font-size:15px">Contoh: ${esc(PXSAMPLES[si][0])}</div><div class="pxg small" style="grid-template-columns:repeat(6,1fr)">${cells(PXSAMPLES[si][1])}</div></div></div>`:''}
+     <div class="pxg" id="pxg" style="grid-template-columns:repeat(${n},1fr)">${Array(n*n).fill('<i></i>').join('')}</div>
+     <div class="colors" id="pxCols" style="margin:12px 0">${Object.entries(PXPAL).map(([k,v])=>`<button class="dot ${k===color?'on':''}" style="background:${v}" data-c="${k}"></button>`).join('')}<button class="dot ${color==='.'?'on':''}" style="background:#fff;font-size:20px" data-c=".">🧽</button></div>
+     <div class="row"><button class="btn orange" id="pxClear">🗑️ Hapus</button>${mode==='contoh'?'<button class="btn purple" id="pxNext">Gambar lain ▶</button>':'<button class="btn green" id="pxDone">⭐ Selesai</button><button class="btn gray" id="pxSave">💾 Simpan</button>'}</div>`;
+    $$('.chiprow [data-m]',el).forEach(b=>b.onclick=()=>{Sfx.pop();mode=b.dataset.m;render()});
+    $$('#pxCols .dot').forEach(d=>d.onclick=()=>{Sfx.pop();color=d.dataset.c;$$('#pxCols .dot').forEach(x=>x.classList.toggle('on',x===d))});
+    const g=$('#pxg'),cs=$$('i',g);let down=false;
+    const paint=t=>{const i=cs.indexOf(t);if(i<0)return;const r=Math.floor(i/n),c=i%n;if(grid[r][c]===color)return;grid[r][c]=color;t.style.background=color==='.'?'':PXPAL[color];Sfx.tone(500+(r+c)*30,.05,'triangle',.07);check()};
+    g.onpointerdown=e=>{e.preventDefault();down=true;paint(e.target)};
+    g.onpointermove=e=>{if(!down)return;const t=document.elementFromPoint(e.clientX,e.clientY);t&&g.contains(t)&&paint(t)};
+    g.onpointerup=g.onpointercancel=g.onpointerleave=()=>{down=false};
+    $('#pxClear').onclick=()=>{Sfx.pop();render()};
+    if(mode==='contoh')$('#pxNext').onclick=()=>{Sfx.pop();si=(si+1)%PXSAMPLES.length;render()};
+    else{$('#pxDone').onclick=()=>{if(!grid.flat().some(c=>c!=='.')){mascotSay('Ayo warnai kotaknya dulu ya! 🎨');return}reward('kreasi',2);celebrate('Gambar kotakmu bagus sekali!')};
+      $('#pxSave').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,400);grid.forEach((r,y)=>r.forEach((v,xx)=>{if(v!=='.'){x.fillStyle=PXPAL[v];x.fillRect(xx*50,y*50,50,50)}}));savePng(c.toDataURL('image/png'))}}};
+  const check=()=>{if(mode!=='contoh')return;const s=PXSAMPLES[si][1];if(s.every((r,y)=>[...r].every((c,x)=>grid[y][x]===c))){Sfx.good();const t=PXSAMPLES[si][0];reward('kreasi',2);celebrate(`Hebat! Kamu berhasil menggambar ${t.replace(/[^\p{L}\s]/gu,'').trim()}!`);setTimeout(()=>{if(alive(tk)){si=(si+1)%PXSAMPLES.length;render()}},2600)}};
+  render()};
+
+/* ---------- 🃏 Kartu Kembar ---------- */
+GAMES.memori=(el,tk)=>{const POOL=[['🚗','Mobil'],['🚀','Roket'],['🦖','Dino'],['🦁','Singa'],['🚒','Mobil pemadam'],['🚁','Helikopter'],['⚽','Bola'],['🦈','Hiu'],['🐘','Gajah'],['🚜','Traktor'],['🤖','Robot'],['🐯','Harimau']],LV=[[3,3],[4,4],[6,4]];let lv=0;
+  const start=()=>{const [pairs,gc]=LV[lv],picks=shuffle(POOL).slice(0,pairs),deck=shuffle([...picks,...picks]);let open=[],lock=false,found=0,moves=0;
+    el.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="chiprow" style="margin:0">${['Mudah','Sedang','Susah'].map((t,i)=>`<button class="mini ${i===lv?'on':''}" data-l="${i}" style="font-size:15px;padding:0 10px">${t}</button>`).join('')}</div><span class="chip">👣 <b id="mMoves">0</b></span></div>
+     <div class="mgrid" style="grid-template-columns:repeat(${gc},1fr)">${deck.map((c,i)=>`<button class="mcard" data-i="${i}" data-e="${c[0]}"><span class="back">❓</span><span class="face">${c[0]}</span></button>`).join('')}</div><div class="center muted" style="margin-top:12px;min-height:54px" id="mMsg">Cari kartu yang kembar! 🔍</div>`;
+    $$('[data-l]',el).forEach(b=>b.onclick=()=>{Sfx.pop();lv=+b.dataset.l;start()});
+    const cards=$$('.mcard',el);
+    cards.forEach(b=>b.onclick=()=>{if(lock||!alive(tk))return;const i=+b.dataset.i;if(open.includes(i)||b.classList.contains('matched'))return;
+      b.classList.add('up');Sfx.pop();open.push(i);say(deck[i][1],{rate:1});
+      if(open.length<2)return;moves++;$('#mMoves').textContent=moves;const [a,c]=open;
+      if(deck[a][0]===deck[c][0]){cards[a].classList.add('matched');cards[c].classList.add('matched');open=[];found++;setTimeout(()=>Sfx.good(),250);
+        if(found===pairs){reward('game',lv+1);celebrate('Hebat! Semua kartu ketemu!');$('#mMsg').innerHTML=`<button class="btn big green" id="mNext">${lv<2?'Level berikutnya ▶':'Main lagi 🔁'}</button>`;$('#mNext').onclick=()=>{Sfx.pop();lv=lv<2?lv+1:0;start()}}}
+      else{lock=true;Sfx.oops();setTimeout(()=>{if(!alive(tk))return;cards[a].classList.remove('up');cards[c].classList.remove('up');open=[];lock=false},950)}})};
+  start()};
+
+/* ---------- 🔁 Lanjutkan Pola ---------- */
+GAMES.pola=(el,tk)=>{const SETS=[['🔴','🔵','🟡','🟢'],['🚗','🚀','🚁','🚜'],['🐱','🐶','🐸','🐯'],['⭐','❤️','🔷','🔶'],['🍎','🍌','🍇','🍊']],
+  PATS=[[[0,1]],[[0,0,1],[0,1,1]],[[0,1,2]],[[0,0,1,1],[0,1,2],[0,0,1],[0,1,1]]];let ok=0;
+  const round=()=>{if(!alive(tk))return;const lv=Math.min(3,Math.floor(ok/3)),set=shuffle(pick(SETS)),pat=pick(PATS[lv]),u=Math.max(...pat)+1,syms=set.slice(0,u),L=pat.length*2+1,
+      seq=Array.from({length:L},(_,i)=>syms[pat[i%pat.length]]),ans=seq[L-1],opts=shuffle([ans,...set.filter(x=>x!==ans).slice(0,2)]);
+    el.innerHTML=`<div class="center"><span class="chip">Level ${lv+1}</span> <span class="chip">⭐ ${ok}</span></div><div class="quizq" style="margin-top:12px">Apa yang selanjutnya? 🤔</div>
+     <div class="seq">${seq.slice(0,-1).map(x=>`<span>${x}</span>`).join('')}<span class="hole" id="pHole">❓</span></div><div class="opts">${opts.map(o=>`<button class="opt" data-o="${o}" style="font-size:58px">${o}</button>`).join('')}</div>`;
+    say('Apa yang selanjutnya?');let lock=false,tries=0;
+    $$('.opt',el).forEach(b=>b.onclick=async()=>{if(lock)return;if(b.dataset.o===ans){lock=true;b.classList.add('right');$('#pHole').textContent=ans;$('#pHole').style.animation='none';if(!tries)reward('game');ok++;celebrate(pick(PRAISE));await sleep(1900);round()}
+      else{tries++;b.classList.add('wrong','shake');Sfx.oops();mascotSay('Lihat polanya lagi ya!');setTimeout(()=>b.classList.remove('shake'),500)}})};
+  round()};
+
+/* ---------- 🧩 Puzzle Gambar ---------- */
+GAMES.puzzle=(el,tk)=>{const PICS=[['🚀','#1b2a6b','#6a2fb5'],['🦖','#1f8f5f','#9be28f'],['🚒','#ff9a4d','#ffd86b'],['🐯','#ffb347','#ff6a3d'],['🦈','#2b6cff','#5cf2ff'],['🤖','#4b0f6e','#ff5d8f'],['🏎️','#e63946','#ffd23f'],['🦁','#f4a261','#e9c46a']],LV=[[2,2],[2,3],[3,3]];let lv=0,pi=Math.random()*PICS.length|0;
+  const makeImg=(p,cols,rows)=>{const W=cols*200,H=rows*200,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,p[1]);g.addColorStop(1,p[2]);x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.globalAlpha=.35;x.fillStyle='#fff';for(let k=0;k<30;k++){x.beginPath();x.arc(Math.random()*W,Math.random()*H,Math.random()*6+2,0,7);x.fill()}x.globalAlpha=1;
+    const fs=Math.min(W,H)*.7;x.font=`${fs}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[0],W/2,H/2+fs*.05);return c.toDataURL('image/png')};
+  const start=()=>{const [cols,rows]=LV[lv],p=PICS[pi%PICS.length],img=makeImg(p,cols,rows),n=cols*rows;let pos=shuffle([...Array(n).keys()]);while(pos.every((v,i)=>v===i))pos=shuffle(pos);let sel=-1,solved=false;
+    const w=Math.round(340*Math.min(1,cols/rows));
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><div class="chiprow" style="margin:0">${['Mudah','Sedang','Susah'].map((t,i)=>`<button class="mini ${i===lv?'on':''}" data-l="${i}" style="font-size:15px;padding:0 10px">${t}</button>`).join('')}</div><img class="thumb" src="${img}" alt="contoh"></div>
+     <div class="center muted" style="margin-top:8px" id="zMsg">Tekan dua kepingan untuk menukar tempatnya 👆</div><div class="pz" id="pz" style="width:min(100%,${w}px);aspect-ratio:${cols}/${rows};grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)"></div><div class="row" id="zAct"></div>`;
+    $$('[data-l]',el).forEach(b=>b.onclick=()=>{Sfx.pop();lv=+b.dataset.l;start()});
+    const draw=()=>{$('#pz').innerHTML=pos.map((v,i)=>{const x=v%cols,y=Math.floor(v/cols);return `<button class="pp ${v===i?'ok':''} ${i===sel?'sel':''}" data-i="${i}" style="background-image:url(${img});background-size:${cols*100}% ${rows*100}%;background-position:${cols>1?x*100/(cols-1):0}% ${rows>1?y*100/(rows-1):0}%"></button>`}).join('');
+      $$('.pp',el).forEach(b=>b.onclick=()=>{if(solved)return;const i=+b.dataset.i;Sfx.pop();if(sel<0){sel=i;draw();return}if(sel!==i){[pos[sel],pos[i]]=[pos[i],pos[sel]]}sel=-1;draw();
+        if(pos.every((v,k)=>v===k)){solved=true;$('#pz').classList.add('solved');$$('.pp',el).forEach(x=>x.classList.remove('ok'));reward('game',lv+1);celebrate('Hebat! Gambarnya sudah utuh!');$('#zMsg').textContent='';
+          $('#zAct').innerHTML=`<button class="btn big green" id="zNext">Gambar baru ▶</button>`;$('#zNext').onclick=()=>{Sfx.pop();pi++;if(lv<2&&pi%2===0)lv++;start()}}})};
+    draw()};
+  start()};
+
+/* ---------- 🗂️ Pilah-Pilah ---------- */
+GAMES.sortir=(el,tk)=>{const S=[
+  {t:'🎨 Warna',a:['Merah','🔴'],b:['Biru','🔵'],A:['🍎','🍓','🚒','🍅','🌹','🦞'],B:['🐳','🫐','🧢','🦋','💎','🚙']},
+  {t:'🐾 Hewan & Mobil',a:['Hewan','🐾'],b:['Kendaraan','🚗'],A:['🐱','🐶','🐘','🦁','🐸','🐟'],B:['🚗','🚀','🚁','🚜','🚲','🚒']},
+  {t:'🍎 Buah & Sayur',a:['Buah','🍎'],b:['Sayur','🥦'],A:['🍎','🍌','🍇','🍓','🍉','🍊'],B:['🥕','🥦','🌽','🍆','🥒','🧅']},
+  {t:'🌞 Siang & Malam',a:['Siang','🌞'],b:['Malam','🌙'],A:['☀️','🌈','🌻','🏖️','🦋','🪁'],B:['🌙','⭐','🦉','🛌','🌃','🦇']}];let si=0;
+  const start=()=>{const s=S[si],items=shuffle([...s.A.map(e=>[e,0]),...s.B.map(e=>[e,1])]).slice(0,8);let i=0,miss=0,lock=false;
+    el.innerHTML=`<div class="chiprow">${S.map((x,k)=>`<button class="mini ${k===si?'on':''}" data-s="${k}" style="font-size:15px;padding:0 10px">${x.t}</button>`).join('')}</div>
+     <div class="center" style="font-size:20px;font-weight:600">Masukkan ke keranjang yang benar!</div><div class="dots" id="sDots" style="margin-top:10px">${items.map(()=>'<i></i>').join('')}</div>
+     <div class="spot"><div class="emo" id="sItem" style="font-size:118px"></div></div>
+     <div class="choice"><button class="opt" data-b="0" style="font-size:64px">${s.a[1]}<small>${esc(s.a[0])}</small></button><button class="opt" data-b="1" style="font-size:64px">${s.b[1]}<small>${esc(s.b[0])}</small></button></div>`;
+    $$('[data-s]',el).forEach(b=>b.onclick=()=>{Sfx.pop();si=+b.dataset.s;start()});
+    const show=()=>{const it=$('#sItem');it.textContent=items[i][0];it.classList.remove('bounce');void it.offsetWidth;it.classList.add('bounce');$$('#sDots i').forEach((d,k)=>d.classList.toggle('on',k<i))};
+    show();say('Ini masuk keranjang yang mana?');
+    $$('.choice .opt',el).forEach(b=>b.onclick=async()=>{if(lock)return;
+      if(+b.dataset.b===items[i][1]){lock=true;b.classList.add('right');Sfx.good();i++;$$('#sDots i').forEach((d,k)=>d.classList.toggle('on',k<i));await sleep(550);if(!alive(tk))return;b.classList.remove('right');lock=false;
+        if(i>=items.length){const stars=miss<=2?2:1;reward('game',stars);celebrate(miss===0?'Sempurna! Tidak ada yang salah!':'Hebat! Kamu pandai memilah!');
+          $('#sItem').textContent='🏅';el.querySelector('.choice').innerHTML=`<button class="btn big green" id="sAgain">🔁 Main lagi</button><button class="btn big purple" id="sOther">Kategori lain ▶</button>`;
+          $('#sAgain').onclick=()=>{Sfx.pop();start()};$('#sOther').onclick=()=>{Sfx.pop();si=(si+1)%S.length;start()}}else show()}
+      else{miss++;b.classList.add('wrong','shake');Sfx.oops();mascotSay('Hmm, coba keranjang yang satunya ya!');setTimeout(()=>b.classList.remove('wrong','shake'),500)}})};
+  start()};
+
+/* ---------- 🐮 Suara Hewan ---------- */
+const ANI=[['🐱','Kucing','Meong'],['🐶','Anjing','Guk guk'],['🐮','Sapi','Mooo'],['🐔','Ayam','Kukuruyuk'],['🐑','Domba','Mbeee'],['🐸','Katak','Kwek kwek'],['🦁','Singa','Aum'],['🐘','Gajah','Pawoon'],['🐴','Kuda','Ihihihi'],['🐍','Ular','Ssssss'],['🐯','Harimau','Grrr'],['🦆','Bebek','Kwak kwak']];
+GAMES.suara=(el,tk)=>{let mode='kenal',sel=0;
+  const render=()=>{el.innerHTML=`<div class="chiprow"><button class="mini ${mode==='kenal'?'on':''}" data-m="kenal">👂 Kenali</button><button class="mini ${mode==='tebak'?'on':''}" data-m="tebak">🎯 Tebak</button></div><div id="aBody"></div>`;
+    $$('[data-m]',el).forEach(b=>b.onclick=()=>{Sfx.pop();runToken++;Voice.stop();mode=b.dataset.m;render()});mode==='kenal'?kenal():tebak()};
+  const kenal=()=>{const a=ANI[sel],b=$('#aBody');
+    b.innerHTML=`<div class="spot"><div class="emo" id="aEmo">${a[0]}</div><div class="word">${esc(a[1])} bilang <em>${esc(a[2])}!</em></div></div><div class="heard" id="aHeard"></div>
+     <div class="row"><button class="btn big purple" id="aSay">🔊 Dengar</button><button class="btn big pink mic" id="aMic">🎤 Ucapkan</button></div>
+     <div class="grid">${ANI.map((x,j)=>`<button class="cell ${j===sel?'on':''}" data-j="${j}"><span style="font-size:34px">${x[0]}</span></button>`).join('')}</div>`;
+    const hear=async()=>{const t=++runToken;const e=$('#aEmo');e.classList.remove('bounce');void e.offsetWidth;e.classList.add('bounce');await say(`${a[1]}.`,{rate:.85});if(!alive(t))return;await say(`${a[1]} bilang, ${a[2]}!`,{rate:.8})};
+    $('#aSay').onclick=hear;$('#aEmo').onclick=hear;
+    $('#aMic').onclick=()=>tryMic(null,{lang:'id-ID',target:a[2],heardEl:'#aHeard',btn:'#aMic',key:'speak'});
+    $$('.grid .cell',b).forEach(c=>c.onclick=()=>{sel=+c.dataset.j;Sfx.pop();kenal();$('#aSay').click()})};
+  const tebak=()=>{const a=pick(ANI),opts=shuffle([a,...shuffle(ANI.filter(x=>x[2]!==a[2])).slice(0,2)]),b=$('#aBody');
+    b.innerHTML=`<div class="quizq">Siapa yang bilang <span style="color:var(--pink)">"${esc(a[2])}"</span>? <button class="btn purple round" id="aQ" style="width:48px;height:48px;font-size:22px">🔊</button></div><div class="opts">${opts.map((o,j)=>`<button class="opt" data-j="${j}">${o[0]}</button>`).join('')}</div>`;
+    const ask=()=>say(`Siapa yang bilang ${a[2]}?`,{rate:.85});$('#aQ').onclick=ask;ask();let lock=false,tries=0;
+    $$('.opt',b).forEach(o=>o.onclick=async()=>{if(lock)return;const y=opts[+o.dataset.j];
+      if(y===a){lock=true;o.classList.add('right');const t=runToken;if(!tries)reward('game');Confetti.burst();Sfx.good();say(`Betul! ${a[1]} bilang ${a[2]}!`);await sleep(2800);if(alive(t)&&mode==='tebak')tebak()}
+      else{tries++;o.classList.add('wrong','shake');Sfx.oops();say(`${y[1]} bilang ${y[2]}. Coba lagi ya!`);setTimeout(()=>o.classList.remove('shake'),500)}})};
+  render()};
+
+/* ---------- 🎈 Pecahkan Balon ---------- */
+GAMES.balon=el=>{const BC=[['Merah','#ef476f'],['Biru','#3a86ff'],['Kuning','#e0a800'],['Hijau','#06b886'],['Ungu','#8338ec'],['Oranye','#ff8c42']],LET='ABCDEFGHIJKL'.split('');let mode='angka';
+  const valsOf=m=>m==='angka'?Array.from({length:10},(_,i)=>String(i+1)):m==='huruf'?LET:BC.map(b=>b[0]);
+  const prompt=(m,v)=>m==='angka'?`Pecahkan balon angka ${NUMW[+v]}`:m==='huruf'?`Pecahkan balon huruf ${v}`:`Pecahkan balon warna ${v}`;
+  const start=()=>{const my=++runToken;Voice.stop();let pops=0,sp=0,done=false;const vals=valsOf(mode);let target=pick(vals);
+    el.innerHTML=`<div class="chiprow">${[['angka','🔢 Angka'],['huruf','🔤 Huruf'],['warna','🌈 Warna']].map(([k,l])=>`<button class="mini ${k===mode?'on':''}" data-m="${k}">${l}</button>`).join('')}</div>
+     <div class="row" style="justify-content:space-between;margin-bottom:8px"><div id="bT" style="font-size:20px;font-weight:700;color:var(--ink);flex:1"></div><span class="chip">⭐ <b id="bPops">0</b>/5</span></div><div class="bsky" id="bsky"></div>`;
+    $$('[data-m]',el).forEach(b=>b.onclick=()=>{Sfx.pop();mode=b.dataset.m;start()});
+    const showT=()=>{const sw=mode==='warna'?`<span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-3px;background:${BC.find(b=>b[0]===target)[1]}"></span> `:'';$('#bT').innerHTML='🎯 '+sw+esc(prompt(mode,target));say(prompt(mode,target),{rate:.9})};
+    const spawn=()=>{const sky=$('#bsky');if(!sky||done)return;const H=sky.clientHeight,W=sky.clientWidth,isT=sp++%3===0,v=isT?target:pick(vals.filter(x=>x!==target)),col=mode==='warna'?BC.find(b=>b[0]===v)[1]:pick(BC)[1];
+      const b=document.createElement('div');b.className='bln';b.dataset.v=v;b.style.left=Math.random()*(W-84)+'px';b.style.setProperty('--rise',`-${H+170}px`);b.style.animationDuration=(6.5+Math.random()*2.5)+'s';
+      b.innerHTML=`<div class="bi" style="background:${col}">${mode==='warna'?'':esc(v)}</div>`;sky.appendChild(b);b.addEventListener('animationend',()=>b.remove());
+      b.onpointerdown=e=>{e.preventDefault();if(done||b.dataset.gone)return;const bi=b.firstChild;
+        if(b.dataset.v===target){b.dataset.gone=1;bi.classList.add('pop');setTimeout(()=>b.remove(),260);pops++;$('#bPops').textContent=pops;Sfx.tone(700+pops*120,.15,'sine',.16);
+          if(pops>=5){done=true;reward('game',2);celebrate('Hebat! Semua balon sudah pecah!');sky.insertAdjacentHTML('beforeend','<div class="bover">🎉 Hebat!<button class="btn big yellow" id="bAgain">Main lagi 🔁</button></div>');$('#bAgain').onclick=()=>{Sfx.pop();start()}}
+          else{target=pick(vals.filter(x=>x!==target));showT()}}
+        else{bi.classList.remove('wig');void bi.offsetWidth;bi.classList.add('wig');Sfx.oops()}}};
+    (async()=>{showT();while(alive(my)&&!done){spawn();await sleep(950)}})()};
+  start()};
 
 /* =========================================================
    Boot
