@@ -12,6 +12,7 @@ import androidx.media3.session.SessionToken
 import com.permata.neonamp.NeonAmpApp
 import com.permata.neonamp.data.Kind
 import com.permata.neonamp.data.Genres
+import com.permata.neonamp.data.Artists
 import com.permata.neonamp.data.AudioQuality
 import com.permata.neonamp.data.Prefs
 import com.permata.neonamp.data.CaptionMode
@@ -183,7 +184,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             queueIndex = p.currentMediaItemIndex,
             speed = p.playbackParameters.speed,
         )
-        if (track?.id != lyricsFor) loadLyrics(track)
+        if (track?.id != lyricsFor) {
+            loadLyrics(track)
+            track?.let(neon.history::record)
+        }
         val subKey = track?.takeIf { it.wantVideo }?.id
         if (subKey != subsFor) loadSubs(track?.takeIf { it.wantVideo })
         val st = p.playbackState
@@ -345,6 +349,53 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val next = speeds[(speeds.indexOfFirst { kotlin.math.abs(it - cur) < 0.01f } + 1).mod(speeds.size)]
         c.setPlaybackSpeed(next)
         _message.value = "Kecepatan ${next}x"
+    }
+
+    // ---------- Navigasi ala Spotify ----------
+    /** Tab aktif: 0 Beranda, 1 Cari, 2 Audio, 3 Video, 4 Di HP. */
+    val tab = MutableStateFlow(0)
+    /** Kelompok yang dibuka di tab Audio: "all", "genres", "genre:X", "artists", "artist:X", "pl:id". */
+    val libraryGroup = MutableStateFlow("all")
+    private val _closePlayer = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val closePlayer: kotlinx.coroutines.flow.SharedFlow<Unit> = _closePlayer
+
+    fun openGenre(genre: String) = openLibrary("genre:$genre")
+    fun openArtist(name: String) = openLibrary("artist:$name")
+    fun openLibrary(group: String) {
+        libraryGroup.value = group
+        tab.value = 2
+        _closePlayer.tryEmit(Unit)
+    }
+
+    // ---------- Riwayat & artis ----------
+    val history = neon.history.entries
+    val artistAlias = Artists.alias
+
+    fun playGenre(genre: String, shuffle: Boolean = true) {
+        val list = neon.audioLib.tracks.value.filter { (it.genre ?: Genres.OTHER) == genre }
+        if (list.isEmpty()) return
+        playList(if (shuffle) list.shuffled() else list, 0)
+    }
+
+    fun playArtist(name: String, shuffle: Boolean = false) {
+        val list = neon.audioLib.tracks.value.filter { t -> Artists.of(t).any { it.equals(name, true) } }
+        if (list.isEmpty()) return
+        playList(if (shuffle) list.shuffled() else list, 0)
+    }
+
+    /** Ganti artis satu lagu secara manual ([name] null = kembali otomatis). */
+    fun setArtist(track: Track, kind: Kind, name: String?) {
+        val lib = neon.downloads.library(kind)
+        val cur = lib.get(track.id) ?: return
+        lib.update(cur.copy(artistOverride = name?.trim()?.ifBlank { null }))
+        _message.value = if (name.isNullOrBlank()) "Artis kembali otomatis: ${Artists.primary(cur.copy(artistOverride = null))}" else "Artis diubah: ${name.trim()}"
+    }
+
+    /** Ganti nama artis di semua lagu; bila sama dengan artis lain, keduanya tergabung. */
+    fun renameArtist(from: String, to: String) {
+        Artists.rename(from, to)
+        libraryGroup.value = "artist:${to.trim()}"
+        _message.value = "Artis \"$from\" → \"${to.trim()}\""
     }
 
     // ---------- Genre & jenis manual ----------

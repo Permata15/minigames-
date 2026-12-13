@@ -1,6 +1,11 @@
-# NeonAmp 🎧 — pemutar musik Android ala Winamp, tampilan neon futuristik
+# F&F Grooves 🎧 — pemutar musik & video Android (by Rps)
+
+_(sebelumnya NeonAmp)_
 
 Fitur:
+- **Beranda ala Spotify**: sapaan, akses cepat, Baru diputar, Mix per genre, Artis kamu, Paling sering diputar, Jelajahi genre.
+- **Artis otomatis & manual**: nama artis diambil dari judul/channel (bersih dari "Official", "VEVO", "- Topic"), kolaborasi (feat., &, x) masuk ke tiap artis; bisa diganti per lagu atau ganti nama/gabungkan artis.
+- **Pindah ke genre/artis**: ketuk label genre atau nama artis (di daftar maupun layar pemutar) untuk membuka halamannya.
 - **Cari & putar lagu dari YouTube** (streaming online) — tanpa API key, memakai NewPipeExtractor. Bisa juga tempel/bagikan link YouTube ke aplikasi.
 - **Tonton video YouTube** di dalam aplikasi (inline 16:9 atau layar penuh landscape), bisa pindah video ⇄ audio saja tanpa mengulang lagu.
 - **Video & audio dipisah**: video-only ≤720p H.264 + audio m4a di-stream/disimpan sebagai file terpisah lalu digabung saat diputar — lebih cepat mulai, ringan, dan mulus.

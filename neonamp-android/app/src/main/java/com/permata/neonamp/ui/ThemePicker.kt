@@ -48,8 +48,9 @@ fun ThemePicker(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Palettes.forEachIndexed { i, p ->
-                    if (i == 0 && p.hero != null) HudLabel("◆ SUPERHERO", Neon.Cyan)
-                    if (p.hero == null && (i == 0 || Palettes[i - 1].hero != null)) HudLabel("◆ ROBOT & NEON", Neon.Cyan)
+                    if (i == 0) HudLabel("◆ UTAMA", Neon.Cyan)
+                    if (p.hero != null && (i == 0 || Palettes[i - 1].hero == null)) HudLabel("◆ SUPERHERO", Neon.Cyan)
+                    if (i > 0 && p.hero == null && Palettes[i - 1].hero != null) HudLabel("◆ ROBOT & NEON", Neon.Cyan)
                     val selected = p.key == Neon.palette.key
                     Row(
                         Modifier

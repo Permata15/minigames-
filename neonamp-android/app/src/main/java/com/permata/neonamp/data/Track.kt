@@ -33,6 +33,8 @@ data class Track(
     val songType: String? = null,
     /** true = genre/jenis diatur sendiri oleh pengguna (tidak ditimpa tebakan otomatis). */
     val genreManual: Boolean = false,
+    /** Artis yang diatur manual (menggantikan deteksi otomatis). */
+    val artistOverride: String? = null,
     /** Putar dengan gambar video. Video & audio di-stream/disimpan terpisah lalu digabung saat diputar. */
     val wantVideo: Boolean = false,
 ) {
@@ -88,6 +90,7 @@ data class Track(
         put("genre", genre ?: "")
         put("songType", songType ?: "")
         put("genreManual", genreManual)
+        put("artistOverride", artistOverride ?: "")
     }
 
     companion object {
@@ -108,6 +111,7 @@ data class Track(
             genre = o.optString("genre").ifBlank { null },
             songType = o.optString("songType").ifBlank { null },
             genreManual = o.optBoolean("genreManual", false),
+            artistOverride = o.optString("artistOverride").ifBlank { null },
         )
 
         fun fromMediaItem(item: MediaItem?): Track? {

@@ -65,17 +65,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.permata.neonamp.data.Kind
 import com.permata.neonamp.data.Genres
+import com.permata.neonamp.data.Artists
 import com.permata.neonamp.data.Playlist
 import com.permata.neonamp.data.Track
 
 private enum class SortMode(val label: String) { NEWEST("Terbaru"), TITLE("Judul A–Z"), ARTIST("Artis A–Z"), LONGEST("Terpanjang") }
 
-/** Kelompok yang sedang dibuka: "all", "artists", "artist:<nama>", "pl:<id>". */
+/** Kelompok yang sedang dibuka: "all", "genres", "genre:X", "artists", "artist:X", "pl:<id>" (disimpan di ViewModel). */
 private const val ALL = "all"
 private const val ARTISTS = "artists"
 private const val GENRES = "genres"
 
-private fun artistOf(t: Track) = t.artist.ifBlank { "Tanpa artis" }
+private fun artistOf(t: Track) = Artists.primary(t)
 internal fun genreOf(t: Track) = t.genre ?: Genres.OTHER
 
 // ---------------- Tab: Audio offline ----------------
@@ -84,7 +85,11 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     val library by vm.audioLibrary.collectAsStateWithLifecycle()
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var group by rememberSaveable { mutableStateOf(ALL) }
+    val groupState by vm.libraryGroup.collectAsStateWithLifecycle()
+    val alias by vm.artistAlias.collectAsStateWithLifecycle()
+    val group = groupState
+    var editArtist by remember { mutableStateOf<Track?>(null) }
+    var renameArtist by remember { mutableStateOf<String?>(null) }
     var sort by rememberSaveable { mutableStateOf(SortMode.NEWEST) }
     var sortMenu by remember { mutableStateOf(false) }
     var newGroupFor by remember { mutableStateOf<Track?>(null) }
@@ -98,13 +103,13 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
 
     val currentPlaylist = playlists.firstOrNull { "pl:${it.id}" == group }
     // Grup yang sudah dihapus → kembali ke semua
-    if (group.startsWith("pl:") && currentPlaylist == null) group = ALL
+    if (group.startsWith("pl:") && currentPlaylist == null) vm.libraryGroup.value = ALL
     val byId = remember(library) { library.associateBy { it.id } }
 
     // Daftar lagu sesuai grup + pencarian + urutan
     val base: List<Track> = when {
         currentPlaylist != null -> currentPlaylist.trackIds.mapNotNull { byId[it] }
-        group.startsWith("artist:") -> library.filter { artistOf(it) == group.removePrefix("artist:") }
+        group.startsWith("artist:") -> group.removePrefix("artist:").let { a -> library.filter { t -> Artists.of(t, alias).any { it.equals(a, true) } } }
         group.startsWith("genre:") -> library.filter { genreOf(it) == group.removePrefix("genre:") }
         else -> library
     }
@@ -130,8 +135,12 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     }
     val religiCount = genres.firstOrNull { it.first == Genres.RELIGI }?.second?.size ?: 0
     val podcastCount = genres.firstOrNull { it.first == Genres.PODCAST }?.second?.size ?: 0
-    val artists = remember(library) {
-        library.groupBy(::artistOf).map { (name, tracks) -> name to tracks }.sortedBy { it.first.lowercase() }
+    val artists = remember(library, alias) {
+        // Lagu kolaborasi muncul di setiap artisnya (seperti Spotify)
+        library.flatMap { t -> Artists.of(t, alias).map { it to t } }
+            .groupBy({ it.first }, { it.second })
+            .map { (name, tracks) -> name to tracks }
+            .sortedWith(compareByDescending<Pair<String, List<Track>>> { it.second.size }.thenBy { it.first.lowercase() })
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -161,21 +170,24 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { HudChip("SEMUA ${library.size}", group == ALL, { group = ALL }) }
+            item { HudChip("SEMUA ${library.size}", group == ALL, { vm.libraryGroup.value = ALL }) }
             item {
                 val inGenre = group == GENRES || (group.startsWith("genre:") && group != "genre:${Genres.RELIGI}" && group != "genre:${Genres.PODCAST}")
-                HudChip("GENRE ${genres.size}", inGenre, { group = GENRES })
+                HudChip("GENRE ${genres.size}", inGenre, { vm.libraryGroup.value = GENRES })
             }
-            item { HudChip("☪ RELIGI $religiCount", group == "genre:${Genres.RELIGI}", { group = "genre:${Genres.RELIGI}" }) }
-            item { HudChip("🎙 PODCAST $podcastCount", group == "genre:${Genres.PODCAST}", { group = "genre:${Genres.PODCAST}" }) }
-            item { HudChip("ARTIS ${artists.size}", group == ARTISTS || group.startsWith("artist:"), { group = ARTISTS }) }
+            item { HudChip("☪ RELIGI $religiCount", group == "genre:${Genres.RELIGI}", { vm.libraryGroup.value = "genre:${Genres.RELIGI}" }) }
+            item { HudChip("🎙 PODCAST $podcastCount", group == "genre:${Genres.PODCAST}", { vm.libraryGroup.value = "genre:${Genres.PODCAST}" }) }
+            item { HudChip("ARTIS ${artists.size}", group == ARTISTS || group.startsWith("artist:"), { vm.libraryGroup.value = ARTISTS }) }
             items(playlists, key = { it.id }) { p ->
                 val count = p.trackIds.count { it in byId }
-                HudChip("▣ ${p.name.uppercase()} $count", group == "pl:${p.id}", { group = "pl:${p.id}" })
+                HudChip("▣ ${p.name.uppercase()} $count", group == "pl:${p.id}", { vm.libraryGroup.value = "pl:${p.id}" })
             }
             item { HudChip("+ GRUP", false, { showNewGroup = true }) }
         }
 
+        if (group.startsWith("artist:") && base.isNotEmpty()) {
+            ArtistHero(group.removePrefix("artist:"), base, onPlay = { vm.playList(base, 0) }, onShuffle = { vm.playList(base.shuffled(), 0) })
+        }
         // Judul grup aktif + aksi
         if (currentPlaylist != null || group.startsWith("artist:") || group.startsWith("genre:")) {
             Row(
@@ -194,7 +206,12 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
                     IconButton(onClick = { renaming = currentPlaylist }) { Icon(Icons.Rounded.Edit, "Ubah nama grup", tint = Neon.Dim) }
                     IconButton(onClick = { confirmDelete = currentPlaylist }) { Icon(Icons.Rounded.Delete, "Hapus grup", tint = Neon.Dim) }
                 } else {
-                    IconButton(onClick = { group = if (group.startsWith("genre:")) GENRES else ARTISTS }) {
+                    if (group.startsWith("artist:")) {
+                        IconButton(onClick = { renameArtist = group.removePrefix("artist:") }) {
+                            Icon(Icons.Rounded.Edit, "Ganti nama / gabungkan artis", tint = Neon.Dim)
+                        }
+                    }
+                    IconButton(onClick = { vm.libraryGroup.value = if (group.startsWith("genre:")) GENRES else ARTISTS }) {
                         Icon(Icons.Rounded.Close, "Kembali", tint = Neon.Dim)
                     }
                 }
@@ -202,11 +219,11 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
         }
 
         if (group == ARTISTS) {
-            ArtistList(artists) { group = "artist:$it" }
+            ArtistList(artists) { vm.libraryGroup.value = "artist:$it" }
             return@Column
         }
         if (group == GENRES) {
-            GenreList(genres) { group = "genre:$it" }
+            GenreList(genres) { vm.libraryGroup.value = "genre:$it" }
             return@Column
         }
         // Filter jenis lagu
@@ -261,6 +278,11 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
                 LibraryTrackMenu(
                     inPlaylist = currentPlaylist,
                     onGenre = { editGenre = track },
+                    genreName = genreOf(track),
+                    artistName = artistOf(track),
+                    onOpenGenre = { vm.libraryGroup.value = "genre:${genreOf(track)}" },
+                    onOpenArtist = { vm.libraryGroup.value = "artist:${artistOf(track)}" },
+                    onArtist = { editArtist = track },
                     onAddToGroup = { addToGroup = track },
                     onRemoveFromGroup = { currentPlaylist?.let { vm.togglePlaylist(it.id, track) } },
                     onQueue = { vm.addToQueue(track) },
@@ -271,6 +293,22 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
     }
 
     // ---------- Dialog ----------
+    editArtist?.let { t ->
+        ArtistDialog(
+            track = t,
+            known = artists.map { it.first },
+            onSave = { vm.setArtist(t, Kind.AUDIO, it); editArtist = null },
+            onAuto = { vm.setArtist(t, Kind.AUDIO, null); editArtist = null },
+            onDismiss = { editArtist = null },
+        )
+    }
+    renameArtist?.let { name ->
+        NameDialog(
+            "Ganti nama / gabungkan artis", "Ketik nama artis lain untuk menggabungkan", name,
+            onConfirm = { vm.renameArtist(name, it); renameArtist = null },
+            onDismiss = { renameArtist = null },
+        )
+    }
     editGenre?.let { t ->
         GenreDialog(
             track = t,
@@ -306,7 +344,7 @@ internal fun AudioTab(vm: PlayerViewModel, ui: PlayerUi) {
             containerColor = Neon.Panel,
             title = { Text("Hapus grup \"${p.name}\"?", color = Neon.Text) },
             text = { Text("Lagu di dalamnya tidak ikut terhapus.", color = Neon.Dim) },
-            confirmButton = { TextButton(onClick = { vm.deletePlaylist(p.id); group = ALL; confirmDelete = null }) { Text("Hapus", color = Neon.Magenta) } },
+            confirmButton = { TextButton(onClick = { vm.deletePlaylist(p.id); vm.libraryGroup.value = ALL; confirmDelete = null }) { Text("Hapus", color = Neon.Magenta) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Batal", color = Neon.Dim) } },
         )
     }
@@ -353,7 +391,7 @@ private fun ArtistList(artists: List<Pair<String, List<Track>>>, onOpen: (String
                 Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Artwork(tracks.firstOrNull()?.artworkUrl, 48.dp, corner = 10.dp)
+                Artwork(tracks.firstOrNull()?.artworkUrl, 52.dp, Modifier.clip(androidx.compose.foundation.shape.CircleShape), corner = 26.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, color = Neon.Text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -369,6 +407,11 @@ private fun ArtistList(artists: List<Pair<String, List<Track>>>, onOpen: (String
 private fun LibraryTrackMenu(
     inPlaylist: Playlist?,
     onGenre: () -> Unit,
+    genreName: String,
+    artistName: String,
+    onOpenGenre: () -> Unit,
+    onOpenArtist: () -> Unit,
+    onArtist: () -> Unit,
     onAddToGroup: () -> Unit,
     onRemoveFromGroup: () -> Unit,
     onQueue: () -> Unit,
@@ -379,9 +422,24 @@ private fun LibraryTrackMenu(
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreVert, "Menu lagu", tint = Neon.Dim) }
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Neon.PanelHi) {
             DropdownMenuItem(
-                text = { Text("Atur genre & jenis…", color = Neon.Text) },
+                text = { Text("Buka genre: $genreName", color = Neon.Text) },
+                leadingIcon = { Text(Genres.icon(genreName), color = Neon.Cyan) },
+                onClick = { open = false; onOpenGenre() },
+            )
+            DropdownMenuItem(
+                text = { Text("Buka artis: $artistName", color = Neon.Text, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Rounded.Person, null, tint = Neon.Cyan) },
+                onClick = { open = false; onOpenArtist() },
+            )
+            DropdownMenuItem(
+                text = { Text("Pindahkan ke genre…", color = Neon.Text) },
                 leadingIcon = { Icon(Icons.Rounded.Category, null, tint = Neon.Cyan) },
                 onClick = { open = false; onGenre() },
+            )
+            DropdownMenuItem(
+                text = { Text("Atur artis…", color = Neon.Text) },
+                leadingIcon = { Icon(Icons.Rounded.Edit, null, tint = Neon.Cyan) },
+                onClick = { open = false; onArtist() },
             )
             DropdownMenuItem(
                 text = { Text("Masukkan ke grup…", color = Neon.Text) },
@@ -477,5 +535,69 @@ private fun NameDialog(title: String, hint: String, initial: String, onConfirm: 
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Neon.Dim) } },
+    )
+}
+
+/** Header besar halaman artis (gaya Spotify). */
+@Composable
+private fun ArtistHero(name: String, tracks: List<Track>, onPlay: () -> Unit, onShuffle: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(HudShape(16.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Neon.Cyan.copy(alpha = 0.25f), Neon.Panel)))
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Artwork(tracks.first().artworkUrl, 92.dp, Modifier.clip(androidx.compose.foundation.shape.CircleShape), corner = 46.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                HudLabel("ARTIS", Neon.Cyan)
+                Text(name, color = Neon.Text, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                HudLabel("${tracks.size} LAGU · ${formatTime(tracks.sumOf { it.durationMs })}")
+                Spacer(Modifier.size(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HudChip("▶ PUTAR", true, onPlay)
+                    HudChip("⤮ ACAK", false, onShuffle)
+                }
+            }
+        }
+    }
+}
+
+/** Atur artis satu lagu secara manual. */
+@Composable
+private fun ArtistDialog(track: Track, known: List<String>, onSave: (String) -> Unit, onAuto: () -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(track.artistOverride ?: Artists.primary(track)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neon.Panel,
+        title = {
+            Column {
+                HudLabel("ATUR ARTIS", Neon.Cyan)
+                Text(track.title, color = Neon.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it.take(50) }, singleLine = true,
+                    shape = HudShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Neon.Cyan, unfocusedBorderColor = Neon.Line,
+                        cursorColor = Neon.Cyan, focusedTextColor = Neon.Text, unfocusedTextColor = Neon.Text,
+                    ),
+                )
+                HudLabel("OTOMATIS: ${Artists.auto(track).joinToString(", ").uppercase()}")
+                val suggestions = known.filter { it.contains(name.trim(), true) && !it.equals(name.trim(), true) }.take(6)
+                suggestions.forEach { s ->
+                    Text(
+                        "→ $s", color = Neon.Cyan, fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth().clip(HudShape(6.dp)).clickable { name = s }.padding(6.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Simpan", color = Neon.Cyan) } },
+        dismissButton = { TextButton(onClick = onAuto) { Text("Kembali otomatis", color = Neon.Dim) } },
     )
 }

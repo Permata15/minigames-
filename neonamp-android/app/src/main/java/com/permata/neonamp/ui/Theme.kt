@@ -32,6 +32,14 @@ data class Palette(
 )
 
 val Palettes = listOf(
+    // ---------- Tema utama F&F Grooves (warna logo) ----------
+    Palette(
+        "ffg", "F&F Grooves", "Warna logo: ungu malam, pink, cyan & emas",
+        bg = Color(0xFF140C30), bgTop = Color(0xFF3A1460), panel = Color(0xFF1E1442),
+        panelHi = Color(0xFF2A1C58), line = Color(0xFF45307A), lcd = Color(0xFF0D0824),
+        primary = Color(0xFFFF5FB7), secondary = Color(0xFF3EE6F5), tertiary = Color(0xFFFFC93C),
+        ok = Color(0xFF7CFFB2), text = Color(0xFFFFF4FB), dim = Color(0xFFB4A6D6),
+    ),
     // ---------- Tema superhero (lambang orisinal, terinspirasi) ----------
     Palette(
         "web", "Web Slinger", "Terinspirasi Spider-Man · merah & biru jaring",
@@ -125,7 +133,7 @@ val Palettes = listOf(
  * otomatis diperbarui saat tema diganti.
  */
 object Neon {
-    var palette by mutableStateOf(Palettes.first { it.key == "neon" })
+    var palette by mutableStateOf(Palettes.first { it.key == "ffg" })
 
     val Bg get() = palette.bg
     val BgTop get() = palette.bgTop
@@ -146,7 +154,12 @@ object Neon {
     private const val PREF = "neonamp_prefs"
 
     fun load(context: Context) {
-        val key = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("theme", null)
+        val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        // Tampilan baru F&F Grooves dipasang sekali saat update; setelah itu pilihan pengguna dihormati.
+        if (!sp.getBoolean("ffg_applied", false)) {
+            sp.edit().putString("theme", "ffg").putBoolean("ffg_applied", true).apply()
+        }
+        val key = sp.getString("theme", null)
         Palettes.firstOrNull { it.key == key }?.let { palette = it }
     }
 

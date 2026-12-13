@@ -136,7 +136,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onClose: () -> Unit) {
             } else Spacer(Modifier.size(48.dp))
         }
 
-        LcdPanel(ui, onSpeed = vm::cycleSpeed)
+        LcdPanel(ui, onSpeed = vm::cycleSpeed, onArtist = vm::openArtist)
 
         Spacer(Modifier.height(14.dp))
         ModeSwitch(listOf(if (track.wantVideo) "VIDEO" else "VISUAL", "LIRIK", "ANTREAN"), mode) { mode = it }
@@ -180,7 +180,7 @@ private fun speedLabel(s: Float) = String.format(java.util.Locale.US, "%.2f", s)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LcdPanel(ui: PlayerUi, onSpeed: () -> Unit) {
+private fun LcdPanel(ui: PlayerUi, onSpeed: () -> Unit, onArtist: (String) -> Unit) {
     val t = ui.track ?: return
     val glow = TextStyle(shadow = Shadow(Neon.Cyan, blurRadius = 18f))
     Column(
@@ -237,9 +237,16 @@ private fun LcdPanel(ui: PlayerUi, onSpeed: () -> Unit) {
             color = Neon.Text, fontFamily = FontFamily.Monospace, fontSize = 14.sp, maxLines = 1,
             modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
         )
-        if (t.genre != null) {
-            Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Ketuk genre / artis untuk pindah ke halamannya (seperti Spotify)
             GenreTag(t)
+            val artist = com.permata.neonamp.data.Artists.primary(t)
+            Text(
+                "👤 $artist ›", color = Neon.Cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clip(HudShape(4.dp)).clickable { onArtist(artist) }.padding(horizontal = 4.dp, vertical = 1.dp),
+            )
         }
         if (!t.wantVideo) {
             // Mode video: panel dibuat ringkas supaya video dapat ruang lebih besar

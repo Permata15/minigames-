@@ -105,13 +105,15 @@ import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Tune
 import com.permata.neonamp.data.YouTubeRepo
 import com.permata.neonamp.data.Genres
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Category
 
 @Composable
 fun NeonAmpRoot(vm: PlayerViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tab by vm.tab.collectAsStateWithLifecycle()
+    var splash by rememberSaveable { mutableStateOf(true) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
 
@@ -123,6 +125,7 @@ fun NeonAmpRoot(vm: PlayerViewModel) {
     }
     BackHandler(showPlayer) { showPlayer = false }
     LaunchedEffect(Unit) { vm.openPlayer.collect { showPlayer = true } }
+    LaunchedEffect(Unit) { vm.closePlayer.collect { showPlayer = false } }
 
     Box(Modifier.fillMaxSize().background(Neon.Bg).heroBackdrop()) {
         Scaffold(
@@ -133,17 +136,20 @@ fun NeonAmpRoot(vm: PlayerViewModel) {
                     if (ui.track != null) {
                         MiniPlayer(ui, onOpen = { showPlayer = true }, onToggle = vm::togglePlay, onNext = vm::next)
                     }
-                    BottomNav(tab) { tab = it }
+                    BottomNav(tab) { vm.tab.value = it }
                 }
             },
         ) { pad ->
             Column(Modifier.padding(pad).fillMaxSize()) {
                 Header(ui.isPlaying)
-                when (tab) {
-                    0 -> SearchTab(vm, ui)
-                    1 -> AudioTab(vm, ui)
-                    2 -> VideoTab(vm, ui)
-                    else -> DeviceTab(vm, ui)
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenGenre provides vm::openGenre) {
+                    when (tab) {
+                        0 -> HomeTab(vm)
+                        1 -> SearchTab(vm, ui)
+                        2 -> AudioTab(vm, ui)
+                        3 -> VideoTab(vm, ui)
+                        else -> DeviceTab(vm, ui)
+                    }
                 }
             }
         }
@@ -156,7 +162,14 @@ fun NeonAmpRoot(vm: PlayerViewModel) {
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
         ) {
-            NowPlayingScreen(vm, onClose = { showPlayer = false })
+            androidx.compose.runtime.CompositionLocalProvider(LocalOpenGenre provides vm::openGenre) {
+                NowPlayingScreen(vm, onClose = { showPlayer = false })
+            }
+        }
+
+        // Layar pembuka F&F Grooves
+        AnimatedVisibility(splash, enter = fadeIn(), exit = fadeOut()) {
+            SplashScreen(onDone = { splash = false })
         }
     }
 }
@@ -171,24 +184,32 @@ private fun Header(playing: Boolean) {
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mascot(playing, Modifier.size(46.dp))
+        Box {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.permata.neonamp.R.drawable.ffg_logo), "Logo F&F Grooves",
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.size(48.dp).clip(HudShape(12.dp)).border(1.5.dp, Neon.accent, HudShape(12.dp)),
+            )
+            if (playing) MiniWave(true, Modifier.align(Alignment.BottomEnd).size(width = 14.dp, height = 12.dp))
+        }
         Spacer(Modifier.width(10.dp))
         Column {
-            Row {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    "NEON",
+                    "F&F",
                     style = TextStyle(
-                        brush = Neon.accent, fontSize = 24.sp, fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace, letterSpacing = 3.sp,
+                        brush = Neon.accent, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                     )
                 )
                 Text(
-                    "//AMP", color = Neon.Text, fontSize = 24.sp, fontWeight = FontWeight.Light,
-                    fontFamily = FontFamily.Monospace, letterSpacing = 3.sp,
+                    " GROOVES", color = Neon.Text, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                 )
             }
-            val unit = if (Neon.palette.hero != null) "HERO MODE" else "UNIT-01"
-            StatusDot(if (playing) "$unit · MEMUTAR" else "$unit · ONLINE")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("by Rps", color = Neon.Magenta, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.width(8.dp))
+                StatusDot(if (playing) "MEMUTAR" else "ONLINE")
+            }
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { settings = true }) {
@@ -203,10 +224,11 @@ private fun Header(playing: Boolean) {
 @Composable
 private fun BottomNav(selected: Int, onSelect: (Int) -> Unit) {
     val items = listOf(
-        Triple("Cari", Icons.Rounded.Search, 0),
-        Triple("Audio", Icons.Rounded.MusicNote, 1),
-        Triple("Video", Icons.Rounded.VideoLibrary, 2),
-        Triple("Di HP", Icons.Rounded.Smartphone, 3),
+        Triple("Beranda", Icons.Rounded.Home, 0),
+        Triple("Cari", Icons.Rounded.Search, 1),
+        Triple("Koleksi", Icons.Rounded.LibraryMusic, 2),
+        Triple("Video", Icons.Rounded.VideoLibrary, 3),
+        Triple("Di HP", Icons.Rounded.Smartphone, 4),
     )
     NavigationBar(containerColor = Neon.Panel, tonalElevation = 0.dp) {
         items.forEach { (label, icon, i) ->
@@ -702,7 +724,7 @@ fun TrackRow(
                 GenreTag(track)
                 badges()
                 Text(
-                    listOf(track.artist, formatTime(track.durationMs)).filter { it.isNotBlank() }.joinToString(" • "),
+                    listOf(com.permata.neonamp.data.Artists.of(track).joinToString(", "), formatTime(track.durationMs)).filter { it.isNotBlank() }.joinToString(" • "),
                     color = Neon.Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

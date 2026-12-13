@@ -1,6 +1,8 @@
 package com.permata.neonamp.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,9 +39,13 @@ fun genreColor(genre: String?): Color = when (genre) {
     else -> if ((genre.hashCode() and 1) == 0) Neon.Cyan else Neon.Violet
 }
 
-/** Label kecil genre · jenis di daftar lagu. */
+/** Buka halaman genre (disediakan oleh layar utama). */
+val LocalOpenGenre = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Unit> { {} }
+
+/** Label kecil genre · jenis di daftar lagu. Ketuk untuk pindah ke halaman genre-nya. */
 @Composable
 fun GenreTag(track: Track) {
+    val open = LocalOpenGenre.current
     val g = track.genre ?: return
     val c = genreColor(g)
     val label = buildString {
@@ -52,6 +58,8 @@ fun GenreTag(track: Track) {
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .padding(end = 6.dp)
+            .clip(HudShape(4.dp))
+            .clickable { open(g) }
             .border(1.dp, c.copy(alpha = 0.5f), HudShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.dp),
     )

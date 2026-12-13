@@ -12,8 +12,8 @@ android {
         applicationId = "com.permata.neonamp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "2.0"
     }
 
     // Kunci tetap (disimpan di repo) supaya setiap APK baru bisa dipasang menimpa versi lama.
