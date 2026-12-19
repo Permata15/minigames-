@@ -12,9 +12,20 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import com.google.mlkit.common.model.DownloadConditions;
+import com.google.mlkit.common.model.RemoteModelManager;
+import com.google.mlkit.nl.languageid.LanguageIdentification;
+import com.google.mlkit.nl.languageid.LanguageIdentifier;
+import com.google.mlkit.nl.translate.TranslateLanguage;
+import com.google.mlkit.nl.translate.TranslateRemoteModel;
+import com.google.mlkit.nl.translate.Translation;
+import com.google.mlkit.nl.translate.Translator;
+import com.google.mlkit.nl.translate.TranslatorOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,15 +33,19 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Hosts the tikboklhy web app (assets/index.html) in a WebView and adds what a
- * WebView lacks: a file picker for uploads, the device's text-to-speech engine
- * (exposed to the page as a speechSynthesis replacement), shared text from other
- * apps, and an "Artinya?" entry in the system text-selection menu.
+ * WebView lacks: a file picker for uploads, the device's text-to-speech voices
+ * (exposed to the page as a speechSynthesis replacement), on-device translation
+ * and language identification (ML Kit, works offline once a language is
+ * downloaded), offline copies of the file-reading libraries, shared text from
+ * other apps, and an "Artinya?" entry in the system text-selection menu.
  */
 public class MainActivity extends Activity {
 
@@ -44,6 +59,8 @@ public class MainActivity extends Activity {
     private volatile boolean ttsReady = false;
     private boolean pageLoaded = false;
     private String pendingMessage = null;
+    private final Map<String, Translator> translators = new HashMap<>();
+    private LanguageIdentifier languageId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,8 +77,10 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         web.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+        web.addJavascriptInterface(new MlBridge(), "AndroidML");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -74,6 +93,30 @@ public class MainActivity extends Activity {
                 } catch (ActivityNotFoundException ignored) {
                 }
                 return true;
+            }
+
+            // The PDF, Word, Excel and EPUB readers ship inside the app, so files open without internet.
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                String host = url.getHost();
+                if ("cdnjs.cloudflare.com".equals(host) || "cdn.jsdelivr.net".equals(host)) {
+                    String name = url.getLastPathSegment();
+                    if (name != null && name.endsWith(".js")) {
+                        try {
+                            InputStream in = getAssets().open("lib/" + name);
+                            WebResourceResponse r = new WebResourceResponse("application/javascript", "UTF-8", in);
+                            Map<String, String> headers = new HashMap<>();
+                            headers.put("Access-Control-Allow-Origin", "*");
+                            headers.put("Cache-Control", "max-age=31536000");
+                            r.setResponseHeaders(headers);
+                            return r;
+                        } catch (Exception ignored) {
+                            // not bundled: load it from the internet as usual
+                        }
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
             }
 
             @Override
@@ -191,12 +234,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        for (Translator t : translators.values()) t.close();
+        if (languageId != null) languageId.close();
         if (web != null) web.destroy();
         super.onDestroy();
     }
 
     private void ttsEvent(String id, String type, String err) {
         String js = "window.__ttsEvent && window.__ttsEvent(" + JSONObject.quote(id) + "," + JSONObject.quote(type) + "," + JSONObject.quote(err) + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+
+    private void mlEvent(String id, boolean ok, String result) {
+        String js = "window.__mlEvent && window.__mlEvent(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(result == null ? "" : result) + ")";
         web.post(() -> web.evaluateJavascript(js, null));
     }
 
@@ -220,16 +270,21 @@ public class MainActivity extends Activity {
             if (!ttsReady) return list.toString();
             try {
                 Set<Voice> all = tts.getVoices();
-                Set<String> seen = new HashSet<>();
                 if (all != null) {
+                    Locale id = new Locale("id");
+                    Map<String, Integer> perLocale = new HashMap<>();
                     for (Voice v : all) {
                         Locale loc = v.getLocale();
                         if (loc == null) continue;
+                        Set<String> features = v.getFeatures();
+                        if (features != null && features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
                         String tag = loc.toLanguageTag();
-                        if (!seen.add(tag)) continue;
+                        int n = perLocale.containsKey(tag) ? perLocale.get(tag) + 1 : 1;
+                        perLocale.put(tag, n);
                         JSONObject o = new JSONObject();
-                        o.put("name", loc.getDisplayName(new Locale("id")));
+                        o.put("name", v.getName());
                         o.put("lang", tag);
+                        o.put("label", loc.getDisplayName(id) + " · suara " + n + (v.isNetworkConnectionRequired() ? " · online" : " · offline"));
                         list.put(o);
                     }
                 }
@@ -239,12 +294,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void speak(String id, String text, String lang, float rate, float volume) {
+        public void speak(String id, String text, String lang, float rate, float volume, float pitch, String voiceName) {
             if (!ttsReady) {
                 ttsEvent(id, "error", "synthesis-unavailable");
                 return;
             }
-            if (lang != null && !lang.isEmpty()) {
+            boolean voiceSet = false;
+            if (voiceName != null && !voiceName.isEmpty()) {
+                try {
+                    for (Voice v : tts.getVoices()) {
+                        if (voiceName.equals(v.getName())) { tts.setVoice(v); voiceSet = true; break; }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            if (!voiceSet && lang != null && !lang.isEmpty()) {
                 int r = tts.setLanguage(Locale.forLanguageTag(lang));
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
                     ttsEvent(id, "error", "language-unavailable");
@@ -252,6 +316,7 @@ public class MainActivity extends Activity {
                 }
             }
             tts.setSpeechRate(rate > 0 ? rate : 1f);
+            tts.setPitch(pitch > 0 ? pitch : 1f);
             Bundle params = new Bundle();
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
             String say = text == null || text.trim().isEmpty() ? " " : text;
@@ -263,6 +328,76 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             if (tts != null) tts.stop();
+        }
+    }
+
+    /** On-device translation and language identification (ML Kit). */
+    private class MlBridge {
+        @JavascriptInterface
+        public String languages() {
+            JSONArray list = new JSONArray();
+            for (String l : TranslateLanguage.getAllLanguages()) list.put(l);
+            return list.toString();
+        }
+
+        @JavascriptInterface
+        public void translate(String id, String text, String src, String tgt) {
+            String from = TranslateLanguage.fromLanguageTag(src == null ? "" : src);
+            String to = TranslateLanguage.fromLanguageTag(tgt == null ? "" : tgt);
+            if (from == null || to == null) { mlEvent(id, false, "unsupported"); return; }
+            String key = from + ">" + to;
+            Translator tr;
+            synchronized (translators) {
+                tr = translators.get(key);
+                if (tr == null) {
+                    tr = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build());
+                    translators.put(key, tr);
+                }
+            }
+            final Translator t = tr;
+            t.downloadModelIfNeeded(new DownloadConditions.Builder().build())
+                .addOnSuccessListener(v -> t.translate(text)
+                    .addOnSuccessListener(res -> mlEvent(id, true, res))
+                    .addOnFailureListener(e -> mlEvent(id, false, "translate: " + e.getMessage())))
+                .addOnFailureListener(e -> mlEvent(id, false, "download: " + e.getMessage()));
+        }
+
+        @JavascriptInterface
+        public void identify(String id, String text) {
+            if (languageId == null) languageId = LanguageIdentification.getClient();
+            languageId.identifyLanguage(text == null ? "" : text)
+                .addOnSuccessListener(code -> mlEvent(id, true, code))
+                .addOnFailureListener(e -> mlEvent(id, false, e.getMessage()));
+        }
+
+        @JavascriptInterface
+        public void models(String id) {
+            RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel.class)
+                .addOnSuccessListener(set -> {
+                    JSONArray list = new JSONArray();
+                    Set<String> seen = new HashSet<>();
+                    for (TranslateRemoteModel m : set) if (seen.add(m.getLanguage())) list.put(m.getLanguage());
+                    mlEvent(id, true, list.toString());
+                })
+                .addOnFailureListener(e -> mlEvent(id, false, e.getMessage()));
+        }
+
+        @JavascriptInterface
+        public void download(String id, String lang) {
+            String l = TranslateLanguage.fromLanguageTag(lang == null ? "" : lang);
+            if (l == null) { mlEvent(id, false, "unsupported"); return; }
+            RemoteModelManager.getInstance().download(new TranslateRemoteModel.Builder(l).build(), new DownloadConditions.Builder().build())
+                .addOnSuccessListener(v -> mlEvent(id, true, l))
+                .addOnFailureListener(e -> mlEvent(id, false, e.getMessage()));
+        }
+
+        @JavascriptInterface
+        public void remove(String id, String lang) {
+            String l = TranslateLanguage.fromLanguageTag(lang == null ? "" : lang);
+            if (l == null || TranslateLanguage.ENGLISH.equals(l)) { mlEvent(id, false, "unsupported"); return; }
+            RemoteModelManager.getInstance().deleteDownloadedModel(new TranslateRemoteModel.Builder(l).build())
+                .addOnSuccessListener(v -> mlEvent(id, true, l))
+                .addOnFailureListener(e -> mlEvent(id, false, e.getMessage()));
         }
     }
 }

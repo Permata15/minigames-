@@ -29,6 +29,18 @@ jobs:
           mkdir -p lembar-gulir/android/app/src/main/assets
           cp lembar-gulir/index.html lembar-gulir/android/app/src/main/assets/index.html
 
+      - name: Bundle the file readers so files open offline
+        run: |
+          set -e
+          L=lembar-gulir/android/app/src/main/assets/lib; mkdir -p $L; T=$(mktemp -d); cd $T
+          for spec in pdfjs-dist@3.11.174 jszip@3.10.1 xlsx@0.18.5 docx-preview@0.4.1; do
+            mkdir -p ${spec%@*} && (cd ${spec%@*} && npm pack $spec --silent >/dev/null && tar xzf *.tgz)
+          done
+          cd - >/dev/null
+          cp $T/pdfjs-dist/package/build/pdf.min.js $T/pdfjs-dist/package/build/pdf.worker.min.js $L/
+          cp $T/jszip/package/dist/jszip.min.js $T/xlsx/package/dist/xlsx.full.min.js $T/docx-preview/package/dist/docx-preview.min.js $L/
+          ls -la $L
+
       - name: Build APK
         working-directory: lembar-gulir/android
         env:
@@ -53,3 +65,5 @@ jobs:
           files: tikboklhy-v1.0.${{ github.run_number }}.apk
           body: |
             APK Android untuk tikboklhy. Unduh file .apk di bawah, buka di HP, lalu izinkan pemasangan dari sumber ini.
+
+            © 2026 Rahli Permata S. Hak cipta dilindungi.
